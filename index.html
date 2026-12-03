@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HOUSE BY HOUSE 채용</title>
+<style>
+@font-face {
+  font-family: "Pretendard";
+  src: url("fonts/PretendardVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+/* 레이아웃: 좌측 섹션 라벨 + 우측 본문의 2단 그리드. 공고는 사람인 공고 관리 순서 그대로, 상세는 사람인 상세 순서(핵심 정보 → 상세요강 → 복리후생 → 접수 방법) */
+:root {
+  --paper: #f4f4f2;
+  --ink: #161616;
+  --muted: #6b6b68;
+  --line: #d6d6d2;
+  --accent: #2f4a6b;
+  --card: #ffffff;
+  --font: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #121314; --ink: #ececea; --muted: #9a9a96; --line: #2c2d2f; --accent: #8fb0d6; --card: #1a1b1d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #121314; --ink: #ececea; --muted: #9a9a96; --line: #2c2d2f; --accent: #8fb0d6; --card: #1a1b1d;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--paper); color: var(--ink); font-family: var(--font);
+  font-size: 16px; line-height: 1.7; letter-spacing: -0.01em; word-break: keep-all;
+}
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+header.top { border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; justify-content: space-between; align-items: center; height: 64px; gap: 16px; }
+.wordmark { font-weight: 800; letter-spacing: 0.08em; font-size: 15px; }
+.wordmark span { color: var(--muted); font-weight: 500; margin-left: 8px; letter-spacing: 0.04em; }
+nav.top-nav { display: flex; gap: 20px; font-size: 14px; }
+nav.top-nav a { text-decoration: none; color: var(--muted); }
+nav.top-nav a:hover { color: var(--ink); }
+
+.intro { padding: 72px 0 56px; border-bottom: 1px solid var(--line); }
+.intro h1 { font-size: clamp(28px, 4.6vw, 48px); line-height: 1.3; font-weight: 750; margin: 0 0 24px; letter-spacing: -0.03em; text-wrap: balance; }
+.intro p { max-width: 62ch; color: var(--muted); margin: 0; font-size: 17px; }
+
+.section { display: grid; grid-template-columns: 200px 1fr; gap: 32px; padding: 56px 0; border-bottom: 1px solid var(--line); }
+.section > h2 { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted); margin: 6px 0 0; }
+.section > div { min-width: 0; }
+
+.brands { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.brand { background: var(--card); padding: 22px; }
+.brand b { display: block; font-size: 17px; letter-spacing: 0.02em; margin-bottom: 8px; }
+.brand p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.chip { font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.count { font-size: 13px; color: var(--muted); margin: 0 0 12px; font-variant-numeric: tabular-nums; }
+
+.job { border-top: 1px solid var(--ink); }
+.job:last-child { border-bottom: 1px solid var(--line); }
+.job summary { list-style: none; cursor: pointer; padding: 22px 0; display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; align-items: start; }
+.job summary::-webkit-details-marker { display: none; }
+.job h3 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; color: var(--muted); grid-column: 1 / 2; font-variant-numeric: tabular-nums; }
+.badges { display: flex; gap: 6px; align-self: start; }
+.status { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 4px; background: var(--accent); color: var(--paper); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.status.soon { background: #b4532a; }
+.status.closed { background: var(--line); color: var(--muted); }
+.toggle { font-size: 13px; color: var(--accent); grid-column: 1 / -1; }
+.job[open] .toggle .o { display: none; }
+.job:not([open]) .toggle .c { display: none; }
+
+.body { padding: 0 0 36px; display: grid; gap: 28px; max-width: 74ch; }
+.body h4 { font-size: 15px; margin: 0 0 8px; font-weight: 750; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.body ul { margin: 0; padding-left: 18px; }
+.body li { margin: 3px 0; }
+.body p { margin: 0; }
+.hl { color: var(--accent); font-weight: 600; }
+.small { font-size: 13px; color: var(--muted); }
+
+.core { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0; border-top: 1px solid var(--line); }
+.core div { display: grid; grid-template-columns: 76px 1fr; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.core dt { color: var(--muted); }
+.core dd { margin: 0; }
+
+.positions { display: grid; gap: 10px; }
+.positions div b { display: block; }
+.positions div span { color: var(--muted); font-size: 15px; }
+
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; counter-reset: s; list-style: none; padding: 0; margin: 0 0 8px; }
+.steps li { border-top: 2px solid var(--ink); padding-top: 10px; counter-increment: s; font-weight: 650; }
+.steps li::before { content: "0" counter(s); display: block; font-size: 12px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.apply-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 18px; background: var(--card); border: 1px solid var(--line); }
+.apply-row .period { font-variant-numeric: tabular-nums; font-size: 14px; }
+.btn { display: inline-block; text-decoration: none; background: var(--ink); color: var(--paper); font-weight: 700; font-size: 14px; padding: 10px 18px; border-radius: 4px; }
+.btn:hover { opacity: .88; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+
+.howto { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.way { background: var(--card); padding: 22px; display: grid; gap: 8px; align-content: start; }
+.way b { font-size: 16px; }
+.way p { margin: 0; color: var(--muted); font-size: 14px; }
+.way .mail { user-select: all; }
+.qrs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.qr { display: grid; gap: 4px; justify-items: center; text-align: center; text-decoration: none; background: var(--card); border: 1px solid var(--line); padding: 20px 12px; }
+.qr-img { width: 100%; max-width: 140px; aspect-ratio: 1; display: block; margin-bottom: 8px; }
+.qr-img svg { width: 100%; height: 100%; display: block; }
+.qr b { font-size: 15px; }
+.qr span:last-child { font-size: 13px; color: var(--muted); }
+.qr:hover { border-color: var(--ink); }
+.letter p { margin: 0 0 4px; max-width: 64ch; }
+.letter .sign { margin-top: 16px; font-weight: 700; }
+
+footer { padding: 32px 0 48px; font-size: 13px; color: var(--muted); }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+
+@media (max-width: 720px) {
+  .section { grid-template-columns: 1fr; gap: 16px; padding: 40px 0; }
+  nav.top-nav { display: none; }
+  .intro { padding: 48px 0 40px; }
+  .job summary { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) { .brands, .qrs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 420px) { .brands { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="wordmark">HOUSE BY HOUSE<span>채용</span></div>
+    <nav class="top-nav" aria-label="바로가기">
+      <a href="#brands">브랜드</a>
+      <a href="#jobs">채용 중인 포지션</a>
+      <a href="#apply">지원 방법</a>
+      <a href="#letter">하우스바이하우스 이야기</a>
+      <a href="#instagram">인스타그램</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="intro">
+    <h1>하우스바이하우스와 함께 성장할<br>긍정적이고 적극적인 신규 인재를 채용합니다.</h1>
+    <p>밀로 아카이브, 밀로 우먼, 에토아, 그리고 카페 브랜드 포스트텍스트까지. 패션을 넘어 일상 속에 스며드는 브랜드를 함께 만들어 갈 분을 기다립니다.</p>
+  </section>
+
+  <section class="section" id="brands">
+    <h2>브랜드</h2>
+    <div>
+      <div class="brands">
+        <div class="brand"><b>밀로 아카이브</b><p>2020년 서울을 기반으로 론칭한 남성복 디자이너 브랜드입니다. 일상성과 실용성을 바탕으로 트렌드를 가미하여 일상 의복에 대안적 의복을 제시하며, 맨즈 웨어 전개를 기본으로 다양한 카테고리로 확장 중인 풀 가먼츠 브랜드입니다.</p></div>
+        <div class="brand"><b>밀로 우먼</b><p>다양성을 인정하며 새로운 시도를 통해 구조적인 실루엣의 완성도 높은 의복을 감각적인 무드로 재해석하여 매 시즌 새로운 관점으로 소개합니다.</p></div>
+        <div class="brand"><b>에토아</b><p>정제된 감성을 바탕으로 시간이 흘러도 변함없이 착용할 수 있는 일상복을 제안합니다. 'an equal time of arrival', 동일한 도착 시간을 뜻하는 이름처럼 시간의 제약을 넘어 균형 있고 유연한 아름다움을 표현합니다.</p></div>
+        <div class="brand"><b>포스트텍스트</b><p>패션을 넘어 일상 속에 편안하게 스며드는 하우스바이하우스의 카페 브랜드입니다.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="jobs">
+    <h2>채용 중인 포지션</h2>
+    <div>
+      <div class="filters" role="group" aria-label="부문 필터" id="filters"></div>
+      <p class="count" id="count"></p>
+      <div id="job-list"></div>
+    </div>
+  </section>
+
+  <section class="section apply" id="apply">
+    <h2>지원 방법</h2>
+    <div class="howto">
+      <div class="way"><b>채용 사이트로 지원 (사람인 · 잡코리아)</b><p>각 공고 상세의 '사람인에서 지원하기' 또는 '잡코리아에서 지원하기' 버튼을 누르면 해당 공고로 바로 이동합니다.</p></div>
+      <div class="way"><b>메일로 지원 (<span class="mail">recruit@milloarchive.com</span>)</b><p>메일 제목에 지원 포지션과 이름을 적어 주세요. 예) [지원] 성수 플래그십 스토어 부매니저 - 홍길동</p><p>이력서와 포트폴리오, 공고별 필수 제출 서류(인스타그램 계정 등)를 함께 첨부해 주세요.</p></div>
+    </div>
+  </section>
+
+  <section class="section letter" id="letter">
+    <h2>하우스바이하우스 이야기</h2>
+    <div>
+      <p>밀로 아카이브와 밀로 우먼은 로컬 도메스틱 브랜드에서 오랜 기간 쌓아온 경험과 노하우를 바탕으로 2020년 전개를 시작한 브랜드입니다.</p>
+      <p>현재 맨즈와 우먼 라인 모두 국내 시장에 안정적으로 자리 잡았으며, 새로운 우먼 브랜드 에토아까지 건강하게 확장해 나가고 있습니다.</p>
+      <p>그리고 이제 하우스바이하우스는 패션을 넘어, 일상 속에 편안하게 스며드는 카페 브랜드 포스트텍스트와 함께 F&amp;B 영역으로 새로운 걸음을 내딛습니다.</p>
+      <p>함께하는 사람이 많아질수록 '회사는 회사답게'라는 말이 더 깊이 와닿습니다. 하지만 일하는 환경만큼은 서로를 존중하는 분위기 속에서 자유롭게 소통하고, 각자의 커리어를 성장시킬 수 있는 곳이 되고자 합니다.</p>
+      <p>직급과 경험은 저마다 다를 수 있지만, 사람은 사람답게 존중받을 때 더 크게 성장할 수 있다고 믿습니다. 혼자 일하는 회사가 아닌, 함께 일하고 함께 성장하는 회사로 증명하겠습니다.</p>
+      <p>보내주신 소중한 지원이 헛되지 않도록, 모두가 열정을 가지고 오래 함께하고 싶은 회사를 만들겠습니다. 그리고 하우스바이하우스의 이름이 새겨진 명함의 가치를 높일 수 있도록 최선을 다하겠습니다.</p>
+      <p class="sign">많은 지원 부탁드립니다.</p>
+    </div>
+  </section>
+  <section class="section" id="instagram">
+    <h2>인스타그램</h2>
+    <div class="qrs">
+        <a class="qr" href="https://www.instagram.com/milloarchive/" target="_blank" rel="noopener">
+          <span class="qr-img"><svg viewBox="0 0 33 33" shape-rendering="crispEdges" role="img" aria-label="QR"><rect width="33" height="33" fill="#fff"/><path d="M2,2h1v1h-1zM3,2h1v1h-1zM4,2h1v1h-1zM5,2h1v1h-1zM6,2h1v1h-1zM7,2h1v1h-1zM8,2h1v1h-1zM10,2h1v1h-1zM13,2h1v1h-1zM14,2h1v1h-1zM16,2h1v1h-1zM18,2h1v1h-1zM20,2h1v1h-1zM21,2h1v1h-1zM22,2h1v1h-1zM24,2h1v1h-1zM25,2h1v1h-1zM26,2h1v1h-1zM27,2h1v1h-1zM28,2h1v1h-1zM29,2h1v1h-1zM30,2h1v1h-1zM2,3h1v1h-1zM8,3h1v1h-1zM10,3h1v1h-1zM11,3h1v1h-1zM12,3h1v1h-1zM13,3h1v1h-1zM14,3h1v1h-1zM15,3h1v1h-1zM18,3h1v1h-1zM22,3h1v1h-1zM24,3h1v1h-1zM30,3h1v1h-1zM2,4h1v1h-1zM4,4h1v1h-1zM5,4h1v1h-1zM6,4h1v1h-1zM8,4h1v1h-1zM13,4h1v1h-1zM14,4h1v1h-1zM15,4h1v1h-1zM18,4h1v1h-1zM20,4h1v1h-1zM22,4h1v1h-1zM24,4h1v1h-1zM26,4h1v1h-1zM27,4h1v1h-1zM28,4h1v1h-1zM30,4h1v1h-1zM2,5h1v1h-1zM4,5h1v1h-1zM5,5h1v1h-1zM6,5h1v1h-1zM8,5h1v1h-1zM10,5h1v1h-1zM11,5h1v1h-1zM13,5h1v1h-1zM15,5h1v1h-1zM16,5h1v1h-1zM19,5h1v1h-1zM21,5h1v1h-1zM24,5h1v1h-1zM26,5h1v1h-1zM27,5h1v1h-1zM28,5h1v1h-1zM30,5h1v1h-1zM2,6h1v1h-1zM4,6h1v1h-1zM5,6h1v1h-1zM6,6h1v1h-1zM8,6h1v1h-1zM11,6h1v1h-1zM16,6h1v1h-1zM17,6h1v1h-1zM18,6h1v1h-1zM21,6h1v1h-1zM22,6h1v1h-1zM24,6h1v1h-1zM26,6h1v1h-1zM27,6h1v1h-1zM28,6h1v1h-1zM30,6h1v1h-1zM2,7h1v1h-1zM8,7h1v1h-1zM11,7h1v1h-1zM12,7h1v1h-1zM13,7h1v1h-1zM14,7h1v1h-1zM15,7h1v1h-1zM16,7h1v1h-1zM18,7h1v1h-1zM19,7h1v1h-1zM20,7h1v1h-1zM21,7h1v1h-1zM22,7h1v1h-1zM24,7h1v1h-1zM30,7h1v1h-1zM2,8h1v1h-1zM3,8h1v1h-1zM4,8h1v1h-1zM5,8h1v1h-1zM6,8h1v1h-1zM7,8h1v1h-1zM8,8h1v1h-1zM10,8h1v1h-1zM12,8h1v1h-1zM14,8h1v1h-1zM16,8h1v1h-1zM18,8h1v1h-1zM20,8h1v1h-1zM22,8h1v1h-1zM24,8h1v1h-1zM25,8h1v1h-1zM26,8h1v1h-1zM27,8h1v1h-1zM28,8h1v1h-1zM29,8h1v1h-1zM30,8h1v1h-1zM10,9h1v1h-1zM12,9h1v1h-1zM14,9h1v1h-1zM19,9h1v1h-1zM20,9h1v1h-1zM2,10h1v1h-1zM4,10h1v1h-1zM5,10h1v1h-1zM7,10h1v1h-1zM8,10h1v1h-1zM9,10h1v1h-1zM12,10h1v1h-1zM13,10h1v1h-1zM14,10h1v1h-1zM17,10h1v1h-1zM18,10h1v1h-1zM19,10h1v1h-1zM20,10h1v1h-1zM24,10h1v1h-1zM27,10h1v1h-1zM29,10h1v1h-1zM30,10h1v1h-1zM6,11h1v1h-1zM10,11h1v1h-1zM12,11h1v1h-1zM13,11h1v1h-1zM15,11h1v1h-1zM18,11h1v1h-1zM19,11h1v1h-1zM20,11h1v1h-1zM21,11h1v1h-1zM22,11h1v1h-1zM23,11h1v1h-1zM24,11h1v1h-1zM25,11h1v1h-1zM26,11h1v1h-1zM30,11h1v1h-1zM2,12h1v1h-1zM4,12h1v1h-1zM5,12h1v1h-1zM7,12h1v1h-1zM8,12h1v1h-1zM9,12h1v1h-1zM12,12h1v1h-1zM15,12h1v1h-1zM18,12h1v1h-1zM19,12h1v1h-1zM20,12h1v1h-1zM24,12h1v1h-1zM25,12h1v1h-1zM26,12h1v1h-1zM28,12h1v1h-1zM29,12h1v1h-1zM4,13h1v1h-1zM5,13h1v1h-1zM6,13h1v1h-1zM7,13h1v1h-1zM9,13h1v1h-1zM10,13h1v1h-1zM11,13h1v1h-1zM12,13h1v1h-1zM13,13h1v1h-1zM15,13h1v1h-1zM16,13h1v1h-1zM17,13h1v1h-1zM18,13h1v1h-1zM20,13h1v1h-1zM21,13h1v1h-1zM23,13h1v1h-1zM24,13h1v1h-1zM25,13h1v1h-1zM26,13h1v1h-1zM30,13h1v1h-1zM2,14h1v1h-1zM3,14h1v1h-1zM4,14h1v1h-1zM5,14h1v1h-1zM7,14h1v1h-1zM8,14h1v1h-1zM9,14h1v1h-1zM11,14h1v1h-1zM12,14h1v1h-1zM14,14h1v1h-1zM17,14h1v1h-1zM19,14h1v1h-1zM20,14h1v1h-1zM27,14h1v1h-1zM28,14h1v1h-1zM2,15h1v1h-1zM4,15h1v1h-1zM5,15h1v1h-1zM9,15h1v1h-1zM12,15h1v1h-1zM14,15h1v1h-1zM15,15h1v1h-1zM16,15h1v1h-1zM17,15h1v1h-1zM18,15h1v1h-1zM21,15h1v1h-1zM24,15h1v1h-1zM25,15h1v1h-1zM28,15h1v1h-1zM29,15h1v1h-1zM30,15h1v1h-1zM2,16h1v1h-1zM3,16h1v1h-1zM6,16h1v1h-1zM7,16h1v1h-1zM8,16h1v1h-1zM10,16h1v1h-1zM12,16h1v1h-1zM14,16h1v1h-1zM16,16h1v1h-1zM18,16h1v1h-1zM19,16h1v1h-1zM20,16h1v1h-1zM21,16h1v1h-1zM23,16h1v1h-1zM25,16h1v1h-1zM26,16h1v1h-1zM28,16h1v1h-1zM29,16h1v1h-1zM30,16h1v1h-1zM2,17h1v1h-1zM4,17h1v1h-1zM5,17h1v1h-1zM6,17h1v1h-1zM7,17h1v1h-1zM9,17h1v1h-1zM13,17h1v1h-1zM14,17h1v1h-1zM15,17h1v1h-1zM21,17h1v1h-1zM23,17h1v1h-1zM24,17h1v1h-1zM25,17h1v1h-1zM26,17h1v1h-1zM29,17h1v1h-1zM2,18h1v1h-1zM3,18h1v1h-1zM8,18h1v1h-1zM10,18h1v1h-1zM11,18h1v1h-1zM12,18h1v1h-1zM18,18h1v1h-1zM20,18h1v1h-1zM23,18h1v1h-1zM26,18h1v1h-1zM27,18h1v1h-1zM29,18h1v1h-1zM3,19h1v1h-1zM5,19h1v1h-1zM6,19h1v1h-1zM9,19h1v1h-1zM11,19h1v1h-1zM15,19h1v1h-1zM17,19h1v1h-1zM19,19h1v1h-1zM22,19h1v1h-1zM23,19h1v1h-1zM25,19h1v1h-1zM27,19h1v1h-1zM28,19h1v1h-1zM29,19h1v1h-1zM2,20h1v1h-1zM4,20h1v1h-1zM5,20h1v1h-1zM7,20h1v1h-1zM8,20h1v1h-1zM10,20h1v1h-1zM11,20h1v1h-1zM12,20h1v1h-1zM17,20h1v1h-1zM18,20h1v1h-1zM22,20h1v1h-1zM23,20h1v1h-1zM25,20h1v1h-1zM28,20h1v1h-1zM6,21h1v1h-1zM7,21h1v1h-1zM9,21h1v1h-1zM10,21h1v1h-1zM13,21h1v1h-1zM14,21h1v1h-1zM19,21h1v1h-1zM20,21h1v1h-1zM21,21h1v1h-1zM23,21h1v1h-1zM24,21h1v1h-1zM28,21h1v1h-1zM3,22h1v1h-1zM5,22h1v1h-1zM6,22h1v1h-1zM8,22h1v1h-1zM10,22h1v1h-1zM15,22h1v1h-1zM18,22h1v1h-1zM19,22h1v1h-1zM20,22h1v1h-1zM21,22h1v1h-1zM22,22h1v1h-1zM23,22h1v1h-1zM24,22h1v1h-1zM25,22h1v1h-1zM26,22h1v1h-1zM27,22h1v1h-1zM28,22h1v1h-1zM10,23h1v1h-1zM11,23h1v1h-1zM12,23h1v1h-1zM15,23h1v1h-1zM16,23h1v1h-1zM18,23h1v1h-1zM19,23h1v1h-1zM20,23h1v1h-1zM22,23h1v1h-1zM26,23h1v1h-1zM27,23h1v1h-1zM28,23h1v1h-1zM29,23h1v1h-1zM30,23h1v1h-1zM2,24h1v1h-1zM3,24h1v1h-1zM4,24h1v1h-1zM5,24h1v1h-1zM6,24h1v1h-1zM7,24h1v1h-1zM8,24h1v1h-1zM10,24h1v1h-1zM11,24h1v1h-1zM12,24h1v1h-1zM15,24h1v1h-1zM18,24h1v1h-1zM19,24h1v1h-1zM21,24h1v1h-1zM22,24h1v1h-1zM24,24h1v1h-1zM26,24h1v1h-1zM27,24h1v1h-1zM29,24h1v1h-1zM2,25h1v1h-1zM8,25h1v1h-1zM10,25h1v1h-1zM11,25h1v1h-1zM12,25h1v1h-1zM17,25h1v1h-1zM20,25h1v1h-1zM22,25h1v1h-1zM26,25h1v1h-1zM27,25h1v1h-1zM29,25h1v1h-1zM2,26h1v1h-1zM4,26h1v1h-1zM5,26h1v1h-1zM6,26h1v1h-1zM8,26h1v1h-1zM11,26h1v1h-1zM14,26h1v1h-1zM16,26h1v1h-1zM19,26h1v1h-1zM22,26h1v1h-1zM23,26h1v1h-1zM24,26h1v1h-1zM25,26h1v1h-1zM26,26h1v1h-1zM28,26h1v1h-1zM2,27h1v1h-1zM4,27h1v1h-1zM5,27h1v1h-1zM6,27h1v1h-1zM8,27h1v1h-1zM10,27h1v1h-1zM12,27h1v1h-1zM13,27h1v1h-1zM16,27h1v1h-1zM17,27h1v1h-1zM18,27h1v1h-1zM21,27h1v1h-1zM22,27h1v1h-1zM23,27h1v1h-1zM26,27h1v1h-1zM27,27h1v1h-1zM30,27h1v1h-1zM2,28h1v1h-1zM4,28h1v1h-1zM5,28h1v1h-1zM6,28h1v1h-1zM8,28h1v1h-1zM10,28h1v1h-1zM16,28h1v1h-1zM18,28h1v1h-1zM20,28h1v1h-1zM21,28h1v1h-1zM23,28h1v1h-1zM25,28h1v1h-1zM28,28h1v1h-1zM30,28h1v1h-1zM2,29h1v1h-1zM8,29h1v1h-1zM13,29h1v1h-1zM14,29h1v1h-1zM16,29h1v1h-1zM17,29h1v1h-1zM18,29h1v1h-1zM20,29h1v1h-1zM22,29h1v1h-1zM25,29h1v1h-1zM27,29h1v1h-1zM29,29h1v1h-1zM2,30h1v1h-1zM3,30h1v1h-1zM4,30h1v1h-1zM5,30h1v1h-1zM6,30h1v1h-1zM7,30h1v1h-1zM8,30h1v1h-1zM10,30h1v1h-1zM12,30h1v1h-1zM13,30h1v1h-1zM15,30h1v1h-1zM16,30h1v1h-1zM17,30h1v1h-1zM20,30h1v1h-1zM21,30h1v1h-1zM22,30h1v1h-1zM27,30h1v1h-1zM29,30h1v1h-1z" fill="#111"/></svg></span>
+          <b>밀로 아카이브</b><span>@milloarchive</span>
+        </a>
+        <a class="qr" href="https://www.instagram.com/millowomen/" target="_blank" rel="noopener">
+          <span class="qr-img"><svg viewBox="0 0 33 33" shape-rendering="crispEdges" role="img" aria-label="QR"><rect width="33" height="33" fill="#fff"/><path d="M2,2h1v1h-1zM3,2h1v1h-1zM4,2h1v1h-1zM5,2h1v1h-1zM6,2h1v1h-1zM7,2h1v1h-1zM8,2h1v1h-1zM10,2h1v1h-1zM12,2h1v1h-1zM13,2h1v1h-1zM14,2h1v1h-1zM15,2h1v1h-1zM20,2h1v1h-1zM21,2h1v1h-1zM22,2h1v1h-1zM24,2h1v1h-1zM25,2h1v1h-1zM26,2h1v1h-1zM27,2h1v1h-1zM28,2h1v1h-1zM29,2h1v1h-1zM30,2h1v1h-1zM2,3h1v1h-1zM8,3h1v1h-1zM10,3h1v1h-1zM11,3h1v1h-1zM13,3h1v1h-1zM14,3h1v1h-1zM15,3h1v1h-1zM22,3h1v1h-1zM24,3h1v1h-1zM30,3h1v1h-1zM2,4h1v1h-1zM4,4h1v1h-1zM5,4h1v1h-1zM6,4h1v1h-1zM8,4h1v1h-1zM11,4h1v1h-1zM12,4h1v1h-1zM13,4h1v1h-1zM14,4h1v1h-1zM15,4h1v1h-1zM16,4h1v1h-1zM17,4h1v1h-1zM20,4h1v1h-1zM22,4h1v1h-1zM24,4h1v1h-1zM26,4h1v1h-1zM27,4h1v1h-1zM28,4h1v1h-1zM30,4h1v1h-1zM2,5h1v1h-1zM4,5h1v1h-1zM5,5h1v1h-1zM6,5h1v1h-1zM8,5h1v1h-1zM10,5h1v1h-1zM12,5h1v1h-1zM14,5h1v1h-1zM19,5h1v1h-1zM21,5h1v1h-1zM24,5h1v1h-1zM26,5h1v1h-1zM27,5h1v1h-1zM28,5h1v1h-1zM30,5h1v1h-1zM2,6h1v1h-1zM4,6h1v1h-1zM5,6h1v1h-1zM6,6h1v1h-1zM8,6h1v1h-1zM11,6h1v1h-1zM13,6h1v1h-1zM14,6h1v1h-1zM15,6h1v1h-1zM16,6h1v1h-1zM17,6h1v1h-1zM18,6h1v1h-1zM21,6h1v1h-1zM22,6h1v1h-1zM24,6h1v1h-1zM26,6h1v1h-1zM27,6h1v1h-1zM28,6h1v1h-1zM30,6h1v1h-1zM2,7h1v1h-1zM8,7h1v1h-1zM13,7h1v1h-1zM16,7h1v1h-1zM19,7h1v1h-1zM20,7h1v1h-1zM21,7h1v1h-1zM22,7h1v1h-1zM24,7h1v1h-1zM30,7h1v1h-1zM2,8h1v1h-1zM3,8h1v1h-1zM4,8h1v1h-1zM5,8h1v1h-1zM6,8h1v1h-1zM7,8h1v1h-1zM8,8h1v1h-1zM10,8h1v1h-1zM12,8h1v1h-1zM14,8h1v1h-1zM16,8h1v1h-1zM18,8h1v1h-1zM20,8h1v1h-1zM22,8h1v1h-1zM24,8h1v1h-1zM25,8h1v1h-1zM26,8h1v1h-1zM27,8h1v1h-1zM28,8h1v1h-1zM29,8h1v1h-1zM30,8h1v1h-1zM10,9h1v1h-1zM11,9h1v1h-1zM13,9h1v1h-1zM15,9h1v1h-1zM16,9h1v1h-1zM18,9h1v1h-1zM19,9h1v1h-1zM20,9h1v1h-1zM2,10h1v1h-1zM4,10h1v1h-1zM5,10h1v1h-1zM7,10h1v1h-1zM8,10h1v1h-1zM9,10h1v1h-1zM13,10h1v1h-1zM14,10h1v1h-1zM15,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM19,10h1v1h-1zM20,10h1v1h-1zM24,10h1v1h-1zM27,10h1v1h-1zM29,10h1v1h-1zM30,10h1v1h-1zM4,11h1v1h-1zM6,11h1v1h-1zM7,11h1v1h-1zM9,11h1v1h-1zM11,11h1v1h-1zM12,11h1v1h-1zM13,11h1v1h-1zM18,11h1v1h-1zM19,11h1v1h-1zM20,11h1v1h-1zM21,11h1v1h-1zM22,11h1v1h-1zM23,11h1v1h-1zM24,11h1v1h-1zM25,11h1v1h-1zM26,11h1v1h-1zM30,11h1v1h-1zM2,12h1v1h-1zM3,12h1v1h-1zM4,12h1v1h-1zM5,12h1v1h-1zM7,12h1v1h-1zM8,12h1v1h-1zM9,12h1v1h-1zM10,12h1v1h-1zM13,12h1v1h-1zM14,12h1v1h-1zM16,12h1v1h-1zM18,12h1v1h-1zM19,12h1v1h-1zM20,12h1v1h-1zM24,12h1v1h-1zM25,12h1v1h-1zM26,12h1v1h-1zM28,12h1v1h-1zM29,12h1v1h-1zM4,13h1v1h-1zM5,13h1v1h-1zM12,13h1v1h-1zM15,13h1v1h-1zM16,13h1v1h-1zM20,13h1v1h-1zM21,13h1v1h-1zM23,13h1v1h-1zM24,13h1v1h-1zM25,13h1v1h-1zM26,13h1v1h-1zM30,13h1v1h-1zM3,14h1v1h-1zM4,14h1v1h-1zM5,14h1v1h-1zM6,14h1v1h-1zM7,14h1v1h-1zM8,14h1v1h-1zM9,14h1v1h-1zM19,14h1v1h-1zM20,14h1v1h-1zM27,14h1v1h-1zM28,14h1v1h-1zM7,15h1v1h-1zM10,15h1v1h-1zM13,15h1v1h-1zM14,15h1v1h-1zM15,15h1v1h-1zM17,15h1v1h-1zM18,15h1v1h-1zM21,15h1v1h-1zM24,15h1v1h-1zM25,15h1v1h-1zM28,15h1v1h-1zM29,15h1v1h-1zM30,15h1v1h-1zM2,16h1v1h-1zM4,16h1v1h-1zM6,16h1v1h-1zM8,16h1v1h-1zM10,16h1v1h-1zM11,16h1v1h-1zM13,16h1v1h-1zM16,16h1v1h-1zM19,16h1v1h-1zM20,16h1v1h-1zM21,16h1v1h-1zM23,16h1v1h-1zM25,16h1v1h-1zM26,16h1v1h-1zM28,16h1v1h-1zM29,16h1v1h-1zM30,16h1v1h-1zM2,17h1v1h-1zM3,17h1v1h-1zM5,17h1v1h-1zM6,17h1v1h-1zM9,17h1v1h-1zM10,17h1v1h-1zM13,17h1v1h-1zM15,17h1v1h-1zM18,17h1v1h-1zM21,17h1v1h-1zM23,17h1v1h-1zM24,17h1v1h-1zM25,17h1v1h-1zM26,17h1v1h-1zM29,17h1v1h-1zM4,18h1v1h-1zM6,18h1v1h-1zM8,18h1v1h-1zM10,18h1v1h-1zM12,18h1v1h-1zM13,18h1v1h-1zM14,18h1v1h-1zM17,18h1v1h-1zM20,18h1v1h-1zM23,18h1v1h-1zM26,18h1v1h-1zM27,18h1v1h-1zM29,18h1v1h-1zM4,19h1v1h-1zM5,19h1v1h-1zM6,19h1v1h-1zM7,19h1v1h-1zM10,19h1v1h-1zM11,19h1v1h-1zM13,19h1v1h-1zM15,19h1v1h-1zM17,19h1v1h-1zM19,19h1v1h-1zM22,19h1v1h-1zM23,19h1v1h-1zM25,19h1v1h-1zM27,19h1v1h-1zM28,19h1v1h-1zM29,19h1v1h-1zM2,20h1v1h-1zM4,20h1v1h-1zM5,20h1v1h-1zM8,20h1v1h-1zM9,20h1v1h-1zM13,20h1v1h-1zM17,20h1v1h-1zM18,20h1v1h-1zM22,20h1v1h-1zM23,20h1v1h-1zM25,20h1v1h-1zM28,20h1v1h-1zM5,21h1v1h-1zM7,21h1v1h-1zM10,21h1v1h-1zM11,21h1v1h-1zM13,21h1v1h-1zM17,21h1v1h-1zM18,21h1v1h-1zM19,21h1v1h-1zM20,21h1v1h-1zM21,21h1v1h-1zM23,21h1v1h-1zM24,21h1v1h-1zM28,21h1v1h-1zM3,22h1v1h-1zM8,22h1v1h-1zM9,22h1v1h-1zM10,22h1v1h-1zM12,22h1v1h-1zM14,22h1v1h-1zM15,22h1v1h-1zM19,22h1v1h-1zM20,22h1v1h-1zM21,22h1v1h-1zM22,22h1v1h-1zM23,22h1v1h-1zM24,22h1v1h-1zM25,22h1v1h-1zM26,22h1v1h-1zM27,22h1v1h-1zM28,22h1v1h-1zM10,23h1v1h-1zM11,23h1v1h-1zM13,23h1v1h-1zM14,23h1v1h-1zM15,23h1v1h-1zM16,23h1v1h-1zM18,23h1v1h-1zM19,23h1v1h-1zM20,23h1v1h-1zM22,23h1v1h-1zM26,23h1v1h-1zM27,23h1v1h-1zM28,23h1v1h-1zM29,23h1v1h-1zM30,23h1v1h-1zM2,24h1v1h-1zM3,24h1v1h-1zM4,24h1v1h-1zM5,24h1v1h-1zM6,24h1v1h-1zM7,24h1v1h-1zM8,24h1v1h-1zM10,24h1v1h-1zM14,24h1v1h-1zM15,24h1v1h-1zM18,24h1v1h-1zM19,24h1v1h-1zM21,24h1v1h-1zM22,24h1v1h-1zM24,24h1v1h-1zM26,24h1v1h-1zM27,24h1v1h-1zM29,24h1v1h-1zM2,25h1v1h-1zM8,25h1v1h-1zM10,25h1v1h-1zM12,25h1v1h-1zM17,25h1v1h-1zM20,25h1v1h-1zM22,25h1v1h-1zM26,25h1v1h-1zM27,25h1v1h-1zM29,25h1v1h-1zM30,25h1v1h-1zM2,26h1v1h-1zM4,26h1v1h-1zM5,26h1v1h-1zM6,26h1v1h-1zM8,26h1v1h-1zM11,26h1v1h-1zM12,26h1v1h-1zM14,26h1v1h-1zM16,26h1v1h-1zM19,26h1v1h-1zM22,26h1v1h-1zM23,26h1v1h-1zM24,26h1v1h-1zM25,26h1v1h-1zM26,26h1v1h-1zM28,26h1v1h-1zM2,27h1v1h-1zM4,27h1v1h-1zM5,27h1v1h-1zM6,27h1v1h-1zM8,27h1v1h-1zM10,27h1v1h-1zM15,27h1v1h-1zM16,27h1v1h-1zM17,27h1v1h-1zM18,27h1v1h-1zM21,27h1v1h-1zM22,27h1v1h-1zM23,27h1v1h-1zM26,27h1v1h-1zM27,27h1v1h-1zM30,27h1v1h-1zM2,28h1v1h-1zM4,28h1v1h-1zM5,28h1v1h-1zM6,28h1v1h-1zM8,28h1v1h-1zM10,28h1v1h-1zM11,28h1v1h-1zM13,28h1v1h-1zM16,28h1v1h-1zM18,28h1v1h-1zM20,28h1v1h-1zM21,28h1v1h-1zM23,28h1v1h-1zM25,28h1v1h-1zM28,28h1v1h-1zM30,28h1v1h-1zM2,29h1v1h-1zM8,29h1v1h-1zM11,29h1v1h-1zM12,29h1v1h-1zM13,29h1v1h-1zM14,29h1v1h-1zM15,29h1v1h-1zM17,29h1v1h-1zM18,29h1v1h-1zM20,29h1v1h-1zM22,29h1v1h-1zM25,29h1v1h-1zM27,29h1v1h-1zM29,29h1v1h-1zM2,30h1v1h-1zM3,30h1v1h-1zM4,30h1v1h-1zM5,30h1v1h-1zM6,30h1v1h-1zM7,30h1v1h-1zM8,30h1v1h-1zM10,30h1v1h-1zM11,30h1v1h-1zM14,30h1v1h-1zM15,30h1v1h-1zM16,30h1v1h-1zM17,30h1v1h-1zM20,30h1v1h-1zM21,30h1v1h-1zM22,30h1v1h-1zM27,30h1v1h-1zM29,30h1v1h-1z" fill="#111"/></svg></span>
+          <b>밀로 우먼</b><span>@millowomen</span>
+        </a>
+        <a class="qr" href="https://www.instagram.com/aetoa.co/" target="_blank" rel="noopener">
+          <span class="qr-img"><svg viewBox="0 0 33 33" shape-rendering="crispEdges" role="img" aria-label="QR"><rect width="33" height="33" fill="#fff"/><path d="M2,2h1v1h-1zM3,2h1v1h-1zM4,2h1v1h-1zM5,2h1v1h-1zM6,2h1v1h-1zM7,2h1v1h-1zM8,2h1v1h-1zM10,2h1v1h-1zM11,2h1v1h-1zM12,2h1v1h-1zM14,2h1v1h-1zM17,2h1v1h-1zM18,2h1v1h-1zM20,2h1v1h-1zM21,2h1v1h-1zM22,2h1v1h-1zM24,2h1v1h-1zM25,2h1v1h-1zM26,2h1v1h-1zM27,2h1v1h-1zM28,2h1v1h-1zM29,2h1v1h-1zM30,2h1v1h-1zM2,3h1v1h-1zM8,3h1v1h-1zM10,3h1v1h-1zM12,3h1v1h-1zM14,3h1v1h-1zM16,3h1v1h-1zM17,3h1v1h-1zM22,3h1v1h-1zM24,3h1v1h-1zM30,3h1v1h-1zM2,4h1v1h-1zM4,4h1v1h-1zM5,4h1v1h-1zM6,4h1v1h-1zM8,4h1v1h-1zM11,4h1v1h-1zM12,4h1v1h-1zM15,4h1v1h-1zM16,4h1v1h-1zM17,4h1v1h-1zM20,4h1v1h-1zM22,4h1v1h-1zM24,4h1v1h-1zM26,4h1v1h-1zM27,4h1v1h-1zM28,4h1v1h-1zM30,4h1v1h-1zM2,5h1v1h-1zM4,5h1v1h-1zM5,5h1v1h-1zM6,5h1v1h-1zM8,5h1v1h-1zM10,5h1v1h-1zM12,5h1v1h-1zM13,5h1v1h-1zM14,5h1v1h-1zM19,5h1v1h-1zM21,5h1v1h-1zM24,5h1v1h-1zM26,5h1v1h-1zM27,5h1v1h-1zM28,5h1v1h-1zM30,5h1v1h-1zM2,6h1v1h-1zM4,6h1v1h-1zM5,6h1v1h-1zM6,6h1v1h-1zM8,6h1v1h-1zM12,6h1v1h-1zM14,6h1v1h-1zM15,6h1v1h-1zM21,6h1v1h-1zM22,6h1v1h-1zM24,6h1v1h-1zM26,6h1v1h-1zM27,6h1v1h-1zM28,6h1v1h-1zM30,6h1v1h-1zM2,7h1v1h-1zM8,7h1v1h-1zM12,7h1v1h-1zM13,7h1v1h-1zM16,7h1v1h-1zM19,7h1v1h-1zM20,7h1v1h-1zM21,7h1v1h-1zM22,7h1v1h-1zM24,7h1v1h-1zM30,7h1v1h-1zM2,8h1v1h-1zM3,8h1v1h-1zM4,8h1v1h-1zM5,8h1v1h-1zM6,8h1v1h-1zM7,8h1v1h-1zM8,8h1v1h-1zM10,8h1v1h-1zM12,8h1v1h-1zM14,8h1v1h-1zM16,8h1v1h-1zM18,8h1v1h-1zM20,8h1v1h-1zM22,8h1v1h-1zM24,8h1v1h-1zM25,8h1v1h-1zM26,8h1v1h-1zM27,8h1v1h-1zM28,8h1v1h-1zM29,8h1v1h-1zM30,8h1v1h-1zM10,9h1v1h-1zM11,9h1v1h-1zM12,9h1v1h-1zM13,9h1v1h-1zM14,9h1v1h-1zM15,9h1v1h-1zM16,9h1v1h-1zM17,9h1v1h-1zM18,9h1v1h-1zM19,9h1v1h-1zM20,9h1v1h-1zM2,10h1v1h-1zM4,10h1v1h-1zM5,10h1v1h-1zM7,10h1v1h-1zM8,10h1v1h-1zM9,10h1v1h-1zM14,10h1v1h-1zM15,10h1v1h-1zM16,10h1v1h-1zM17,10h1v1h-1zM18,10h1v1h-1zM19,10h1v1h-1zM20,10h1v1h-1zM24,10h1v1h-1zM27,10h1v1h-1zM29,10h1v1h-1zM30,10h1v1h-1zM2,11h1v1h-1zM3,11h1v1h-1zM4,11h1v1h-1zM6,11h1v1h-1zM7,11h1v1h-1zM11,11h1v1h-1zM12,11h1v1h-1zM14,11h1v1h-1zM19,11h1v1h-1zM20,11h1v1h-1zM21,11h1v1h-1zM22,11h1v1h-1zM23,11h1v1h-1zM24,11h1v1h-1zM25,11h1v1h-1zM26,11h1v1h-1zM30,11h1v1h-1zM2,12h1v1h-1zM3,12h1v1h-1zM5,12h1v1h-1zM8,12h1v1h-1zM9,12h1v1h-1zM14,12h1v1h-1zM16,12h1v1h-1zM18,12h1v1h-1zM19,12h1v1h-1zM20,12h1v1h-1zM24,12h1v1h-1zM25,12h1v1h-1zM26,12h1v1h-1zM28,12h1v1h-1zM29,12h1v1h-1zM2,13h1v1h-1zM3,13h1v1h-1zM4,13h1v1h-1zM5,13h1v1h-1zM6,13h1v1h-1zM9,13h1v1h-1zM10,13h1v1h-1zM13,13h1v1h-1zM15,13h1v1h-1zM16,13h1v1h-1zM17,13h1v1h-1zM20,13h1v1h-1zM21,13h1v1h-1zM23,13h1v1h-1zM24,13h1v1h-1zM25,13h1v1h-1zM26,13h1v1h-1zM30,13h1v1h-1zM5,14h1v1h-1zM7,14h1v1h-1zM8,14h1v1h-1zM10,14h1v1h-1zM11,14h1v1h-1zM14,14h1v1h-1zM19,14h1v1h-1zM20,14h1v1h-1zM27,14h1v1h-1zM28,14h1v1h-1zM2,15h1v1h-1zM6,15h1v1h-1zM10,15h1v1h-1zM12,15h1v1h-1zM14,15h1v1h-1zM15,15h1v1h-1zM17,15h1v1h-1zM18,15h1v1h-1zM21,15h1v1h-1zM24,15h1v1h-1zM25,15h1v1h-1zM28,15h1v1h-1zM29,15h1v1h-1zM30,15h1v1h-1zM3,16h1v1h-1zM6,16h1v1h-1zM8,16h1v1h-1zM9,16h1v1h-1zM10,16h1v1h-1zM12,16h1v1h-1zM13,16h1v1h-1zM16,16h1v1h-1zM19,16h1v1h-1zM20,16h1v1h-1zM21,16h1v1h-1zM23,16h1v1h-1zM25,16h1v1h-1zM26,16h1v1h-1zM28,16h1v1h-1zM29,16h1v1h-1zM30,16h1v1h-1zM3,17h1v1h-1zM4,17h1v1h-1zM7,17h1v1h-1zM9,17h1v1h-1zM11,17h1v1h-1zM12,17h1v1h-1zM15,17h1v1h-1zM21,17h1v1h-1zM23,17h1v1h-1zM24,17h1v1h-1zM25,17h1v1h-1zM26,17h1v1h-1zM29,17h1v1h-1zM2,18h1v1h-1zM5,18h1v1h-1zM6,18h1v1h-1zM7,18h1v1h-1zM8,18h1v1h-1zM10,18h1v1h-1zM11,18h1v1h-1zM13,18h1v1h-1zM20,18h1v1h-1zM23,18h1v1h-1zM26,18h1v1h-1zM27,18h1v1h-1zM29,18h1v1h-1zM4,19h1v1h-1zM6,19h1v1h-1zM7,19h1v1h-1zM9,19h1v1h-1zM10,19h1v1h-1zM14,19h1v1h-1zM15,19h1v1h-1zM17,19h1v1h-1zM22,19h1v1h-1zM23,19h1v1h-1zM25,19h1v1h-1zM27,19h1v1h-1zM28,19h1v1h-1zM29,19h1v1h-1zM2,20h1v1h-1zM4,20h1v1h-1zM6,20h1v1h-1zM8,20h1v1h-1zM9,20h1v1h-1zM11,20h1v1h-1zM13,20h1v1h-1zM17,20h1v1h-1zM20,20h1v1h-1zM22,20h1v1h-1zM23,20h1v1h-1zM25,20h1v1h-1zM28,20h1v1h-1zM5,21h1v1h-1zM9,21h1v1h-1zM14,21h1v1h-1zM17,21h1v1h-1zM18,21h1v1h-1zM19,21h1v1h-1zM20,21h1v1h-1zM21,21h1v1h-1zM23,21h1v1h-1zM24,21h1v1h-1zM28,21h1v1h-1zM3,22h1v1h-1zM4,22h1v1h-1zM5,22h1v1h-1zM8,22h1v1h-1zM9,22h1v1h-1zM10,22h1v1h-1zM13,22h1v1h-1zM15,22h1v1h-1zM17,22h1v1h-1zM18,22h1v1h-1zM19,22h1v1h-1zM20,22h1v1h-1zM21,22h1v1h-1zM22,22h1v1h-1zM23,22h1v1h-1zM24,22h1v1h-1zM25,22h1v1h-1zM26,22h1v1h-1zM27,22h1v1h-1zM28,22h1v1h-1zM10,23h1v1h-1zM11,23h1v1h-1zM12,23h1v1h-1zM14,23h1v1h-1zM15,23h1v1h-1zM16,23h1v1h-1zM20,23h1v1h-1zM22,23h1v1h-1zM26,23h1v1h-1zM27,23h1v1h-1zM28,23h1v1h-1zM29,23h1v1h-1zM30,23h1v1h-1zM2,24h1v1h-1zM3,24h1v1h-1zM4,24h1v1h-1zM5,24h1v1h-1zM6,24h1v1h-1zM7,24h1v1h-1zM8,24h1v1h-1zM10,24h1v1h-1zM11,24h1v1h-1zM15,24h1v1h-1zM18,24h1v1h-1zM19,24h1v1h-1zM20,24h1v1h-1zM21,24h1v1h-1zM22,24h1v1h-1zM24,24h1v1h-1zM26,24h1v1h-1zM27,24h1v1h-1zM29,24h1v1h-1zM2,25h1v1h-1zM8,25h1v1h-1zM10,25h1v1h-1zM11,25h1v1h-1zM13,25h1v1h-1zM14,25h1v1h-1zM18,25h1v1h-1zM20,25h1v1h-1zM22,25h1v1h-1zM26,25h1v1h-1zM27,25h1v1h-1zM29,25h1v1h-1zM2,26h1v1h-1zM4,26h1v1h-1zM5,26h1v1h-1zM6,26h1v1h-1zM8,26h1v1h-1zM12,26h1v1h-1zM14,26h1v1h-1zM16,26h1v1h-1zM17,26h1v1h-1zM19,26h1v1h-1zM22,26h1v1h-1zM23,26h1v1h-1zM24,26h1v1h-1zM25,26h1v1h-1zM26,26h1v1h-1zM28,26h1v1h-1zM29,26h1v1h-1zM2,27h1v1h-1zM4,27h1v1h-1zM5,27h1v1h-1zM6,27h1v1h-1zM8,27h1v1h-1zM10,27h1v1h-1zM11,27h1v1h-1zM12,27h1v1h-1zM13,27h1v1h-1zM14,27h1v1h-1zM16,27h1v1h-1zM17,27h1v1h-1zM18,27h1v1h-1zM19,27h1v1h-1zM20,27h1v1h-1zM21,27h1v1h-1zM22,27h1v1h-1zM23,27h1v1h-1zM26,27h1v1h-1zM27,27h1v1h-1zM30,27h1v1h-1zM2,28h1v1h-1zM4,28h1v1h-1zM5,28h1v1h-1zM6,28h1v1h-1zM8,28h1v1h-1zM10,28h1v1h-1zM11,28h1v1h-1zM13,28h1v1h-1zM14,28h1v1h-1zM20,28h1v1h-1zM21,28h1v1h-1zM23,28h1v1h-1zM25,28h1v1h-1zM28,28h1v1h-1zM30,28h1v1h-1zM2,29h1v1h-1zM8,29h1v1h-1zM12,29h1v1h-1zM13,29h1v1h-1zM14,29h1v1h-1zM15,29h1v1h-1zM16,29h1v1h-1zM18,29h1v1h-1zM20,29h1v1h-1zM22,29h1v1h-1zM25,29h1v1h-1zM27,29h1v1h-1zM29,29h1v1h-1zM2,30h1v1h-1zM3,30h1v1h-1zM4,30h1v1h-1zM5,30h1v1h-1zM6,30h1v1h-1zM7,30h1v1h-1zM8,30h1v1h-1zM10,30h1v1h-1zM13,30h1v1h-1zM16,30h1v1h-1zM17,30h1v1h-1zM20,30h1v1h-1zM21,30h1v1h-1zM22,30h1v1h-1zM27,30h1v1h-1zM29,30h1v1h-1z" fill="#111"/></svg></span>
+          <b>에토아</b><span>@aetoa.co</span>
+        </a>
+        <a class="qr" href="https://www.instagram.com/posttext.seoul/" target="_blank" rel="noopener">
+          <span class="qr-img"><svg viewBox="0 0 33 33" shape-rendering="crispEdges" role="img" aria-label="QR"><rect width="33" height="33" fill="#fff"/><path d="M2,2h1v1h-1zM3,2h1v1h-1zM4,2h1v1h-1zM5,2h1v1h-1zM6,2h1v1h-1zM7,2h1v1h-1zM8,2h1v1h-1zM12,2h1v1h-1zM15,2h1v1h-1zM16,2h1v1h-1zM19,2h1v1h-1zM20,2h1v1h-1zM24,2h1v1h-1zM25,2h1v1h-1zM26,2h1v1h-1zM27,2h1v1h-1zM28,2h1v1h-1zM29,2h1v1h-1zM30,2h1v1h-1zM2,3h1v1h-1zM8,3h1v1h-1zM10,3h1v1h-1zM11,3h1v1h-1zM12,3h1v1h-1zM14,3h1v1h-1zM16,3h1v1h-1zM18,3h1v1h-1zM19,3h1v1h-1zM20,3h1v1h-1zM24,3h1v1h-1zM30,3h1v1h-1zM2,4h1v1h-1zM4,4h1v1h-1zM5,4h1v1h-1zM6,4h1v1h-1zM8,4h1v1h-1zM10,4h1v1h-1zM11,4h1v1h-1zM13,4h1v1h-1zM14,4h1v1h-1zM16,4h1v1h-1zM21,4h1v1h-1zM22,4h1v1h-1zM24,4h1v1h-1zM26,4h1v1h-1zM27,4h1v1h-1zM28,4h1v1h-1zM30,4h1v1h-1zM2,5h1v1h-1zM4,5h1v1h-1zM5,5h1v1h-1zM6,5h1v1h-1zM8,5h1v1h-1zM10,5h1v1h-1zM12,5h1v1h-1zM13,5h1v1h-1zM14,5h1v1h-1zM15,5h1v1h-1zM19,5h1v1h-1zM21,5h1v1h-1zM22,5h1v1h-1zM24,5h1v1h-1zM26,5h1v1h-1zM27,5h1v1h-1zM28,5h1v1h-1zM30,5h1v1h-1zM2,6h1v1h-1zM4,6h1v1h-1zM5,6h1v1h-1zM6,6h1v1h-1zM8,6h1v1h-1zM12,6h1v1h-1zM15,6h1v1h-1zM18,6h1v1h-1zM19,6h1v1h-1zM20,6h1v1h-1zM21,6h1v1h-1zM24,6h1v1h-1zM26,6h1v1h-1zM27,6h1v1h-1zM28,6h1v1h-1zM30,6h1v1h-1zM2,7h1v1h-1zM8,7h1v1h-1zM11,7h1v1h-1zM12,7h1v1h-1zM15,7h1v1h-1zM16,7h1v1h-1zM19,7h1v1h-1zM22,7h1v1h-1zM24,7h1v1h-1zM30,7h1v1h-1zM2,8h1v1h-1zM3,8h1v1h-1zM4,8h1v1h-1zM5,8h1v1h-1zM6,8h1v1h-1zM7,8h1v1h-1zM8,8h1v1h-1zM10,8h1v1h-1zM12,8h1v1h-1zM14,8h1v1h-1zM16,8h1v1h-1zM18,8h1v1h-1zM20,8h1v1h-1zM22,8h1v1h-1zM24,8h1v1h-1zM25,8h1v1h-1zM26,8h1v1h-1zM27,8h1v1h-1zM28,8h1v1h-1zM29,8h1v1h-1zM30,8h1v1h-1zM10,9h1v1h-1zM13,9h1v1h-1zM16,9h1v1h-1zM17,9h1v1h-1zM18,9h1v1h-1zM22,9h1v1h-1zM2,10h1v1h-1zM8,10h1v1h-1zM10,10h1v1h-1zM11,10h1v1h-1zM12,10h1v1h-1zM15,10h1v1h-1zM16,10h1v1h-1zM19,10h1v1h-1zM21,10h1v1h-1zM23,10h1v1h-1zM24,10h1v1h-1zM27,10h1v1h-1zM28,10h1v1h-1zM29,10h1v1h-1zM2,11h1v1h-1zM3,11h1v1h-1zM4,11h1v1h-1zM6,11h1v1h-1zM7,11h1v1h-1zM11,11h1v1h-1zM12,11h1v1h-1zM13,11h1v1h-1zM14,11h1v1h-1zM17,11h1v1h-1zM18,11h1v1h-1zM19,11h1v1h-1zM20,11h1v1h-1zM21,11h1v1h-1zM25,11h1v1h-1zM26,11h1v1h-1zM28,11h1v1h-1zM29,11h1v1h-1zM2,12h1v1h-1zM3,12h1v1h-1zM4,12h1v1h-1zM6,12h1v1h-1zM8,12h1v1h-1zM10,12h1v1h-1zM12,12h1v1h-1zM13,12h1v1h-1zM16,12h1v1h-1zM17,12h1v1h-1zM22,12h1v1h-1zM23,12h1v1h-1zM24,12h1v1h-1zM2,13h1v1h-1zM5,13h1v1h-1zM6,13h1v1h-1zM9,13h1v1h-1zM10,13h1v1h-1zM16,13h1v1h-1zM18,13h1v1h-1zM23,13h1v1h-1zM25,13h1v1h-1zM27,13h1v1h-1zM2,14h1v1h-1zM4,14h1v1h-1zM6,14h1v1h-1zM8,14h1v1h-1zM9,14h1v1h-1zM10,14h1v1h-1zM13,14h1v1h-1zM14,14h1v1h-1zM17,14h1v1h-1zM20,14h1v1h-1zM21,14h1v1h-1zM22,14h1v1h-1zM24,14h1v1h-1zM25,14h1v1h-1zM30,14h1v1h-1zM3,15h1v1h-1zM9,15h1v1h-1zM11,15h1v1h-1zM12,15h1v1h-1zM14,15h1v1h-1zM15,15h1v1h-1zM17,15h1v1h-1zM18,15h1v1h-1zM19,15h1v1h-1zM20,15h1v1h-1zM21,15h1v1h-1zM22,15h1v1h-1zM24,15h1v1h-1zM26,15h1v1h-1zM29,15h1v1h-1zM30,15h1v1h-1zM2,16h1v1h-1zM3,16h1v1h-1zM4,16h1v1h-1zM5,16h1v1h-1zM6,16h1v1h-1zM7,16h1v1h-1zM8,16h1v1h-1zM9,16h1v1h-1zM10,16h1v1h-1zM11,16h1v1h-1zM13,16h1v1h-1zM14,16h1v1h-1zM16,16h1v1h-1zM17,16h1v1h-1zM19,16h1v1h-1zM24,16h1v1h-1zM25,16h1v1h-1zM27,16h1v1h-1zM28,16h1v1h-1zM7,17h1v1h-1zM13,17h1v1h-1zM16,17h1v1h-1zM18,17h1v1h-1zM21,17h1v1h-1zM22,17h1v1h-1zM25,17h1v1h-1zM26,17h1v1h-1zM28,17h1v1h-1zM30,17h1v1h-1zM2,18h1v1h-1zM3,18h1v1h-1zM5,18h1v1h-1zM8,18h1v1h-1zM9,18h1v1h-1zM10,18h1v1h-1zM11,18h1v1h-1zM12,18h1v1h-1zM15,18h1v1h-1zM18,18h1v1h-1zM19,18h1v1h-1zM22,18h1v1h-1zM25,18h1v1h-1zM27,18h1v1h-1zM28,18h1v1h-1zM2,19h1v1h-1zM5,19h1v1h-1zM6,19h1v1h-1zM9,19h1v1h-1zM10,19h1v1h-1zM13,19h1v1h-1zM15,19h1v1h-1zM17,19h1v1h-1zM18,19h1v1h-1zM21,19h1v1h-1zM22,19h1v1h-1zM23,19h1v1h-1zM24,19h1v1h-1zM25,19h1v1h-1zM26,19h1v1h-1zM28,19h1v1h-1zM29,19h1v1h-1zM30,19h1v1h-1zM2,20h1v1h-1zM3,20h1v1h-1zM4,20h1v1h-1zM5,20h1v1h-1zM6,20h1v1h-1zM8,20h1v1h-1zM9,20h1v1h-1zM13,20h1v1h-1zM17,20h1v1h-1zM19,20h1v1h-1zM20,20h1v1h-1zM21,20h1v1h-1zM23,20h1v1h-1zM24,20h1v1h-1zM27,20h1v1h-1zM30,20h1v1h-1zM2,21h1v1h-1zM6,21h1v1h-1zM11,21h1v1h-1zM13,21h1v1h-1zM16,21h1v1h-1zM18,21h1v1h-1zM20,21h1v1h-1zM21,21h1v1h-1zM22,21h1v1h-1zM23,21h1v1h-1zM24,21h1v1h-1zM25,21h1v1h-1zM26,21h1v1h-1zM2,22h1v1h-1zM8,22h1v1h-1zM9,22h1v1h-1zM11,22h1v1h-1zM12,22h1v1h-1zM17,22h1v1h-1zM19,22h1v1h-1zM22,22h1v1h-1zM23,22h1v1h-1zM24,22h1v1h-1zM25,22h1v1h-1zM26,22h1v1h-1zM28,22h1v1h-1zM29,22h1v1h-1zM30,22h1v1h-1zM10,23h1v1h-1zM11,23h1v1h-1zM14,23h1v1h-1zM15,23h1v1h-1zM16,23h1v1h-1zM17,23h1v1h-1zM19,23h1v1h-1zM20,23h1v1h-1zM22,23h1v1h-1zM26,23h1v1h-1zM27,23h1v1h-1zM2,24h1v1h-1zM3,24h1v1h-1zM4,24h1v1h-1zM5,24h1v1h-1zM6,24h1v1h-1zM7,24h1v1h-1zM8,24h1v1h-1zM12,24h1v1h-1zM14,24h1v1h-1zM15,24h1v1h-1zM16,24h1v1h-1zM17,24h1v1h-1zM19,24h1v1h-1zM21,24h1v1h-1zM22,24h1v1h-1zM24,24h1v1h-1zM26,24h1v1h-1zM27,24h1v1h-1zM28,24h1v1h-1zM2,25h1v1h-1zM8,25h1v1h-1zM12,25h1v1h-1zM13,25h1v1h-1zM15,25h1v1h-1zM18,25h1v1h-1zM21,25h1v1h-1zM22,25h1v1h-1zM26,25h1v1h-1zM29,25h1v1h-1zM2,26h1v1h-1zM4,26h1v1h-1zM5,26h1v1h-1zM6,26h1v1h-1zM8,26h1v1h-1zM14,26h1v1h-1zM15,26h1v1h-1zM17,26h1v1h-1zM21,26h1v1h-1zM22,26h1v1h-1zM23,26h1v1h-1zM24,26h1v1h-1zM25,26h1v1h-1zM26,26h1v1h-1zM27,26h1v1h-1zM29,26h1v1h-1zM2,27h1v1h-1zM4,27h1v1h-1zM5,27h1v1h-1zM6,27h1v1h-1zM8,27h1v1h-1zM11,27h1v1h-1zM12,27h1v1h-1zM13,27h1v1h-1zM15,27h1v1h-1zM17,27h1v1h-1zM18,27h1v1h-1zM21,27h1v1h-1zM23,27h1v1h-1zM25,27h1v1h-1zM27,27h1v1h-1zM28,27h1v1h-1zM30,27h1v1h-1zM2,28h1v1h-1zM4,28h1v1h-1zM5,28h1v1h-1zM6,28h1v1h-1zM8,28h1v1h-1zM11,28h1v1h-1zM12,28h1v1h-1zM13,28h1v1h-1zM14,28h1v1h-1zM17,28h1v1h-1zM19,28h1v1h-1zM20,28h1v1h-1zM24,28h1v1h-1zM25,28h1v1h-1zM26,28h1v1h-1zM27,28h1v1h-1zM28,28h1v1h-1zM29,28h1v1h-1zM2,29h1v1h-1zM8,29h1v1h-1zM12,29h1v1h-1zM13,29h1v1h-1zM23,29h1v1h-1zM24,29h1v1h-1zM25,29h1v1h-1zM27,29h1v1h-1zM28,29h1v1h-1zM30,29h1v1h-1zM2,30h1v1h-1zM3,30h1v1h-1zM4,30h1v1h-1zM5,30h1v1h-1zM6,30h1v1h-1zM7,30h1v1h-1zM8,30h1v1h-1zM10,30h1v1h-1zM13,30h1v1h-1zM14,30h1v1h-1zM15,30h1v1h-1zM16,30h1v1h-1zM17,30h1v1h-1zM18,30h1v1h-1zM19,30h1v1h-1zM21,30h1v1h-1zM23,30h1v1h-1zM25,30h1v1h-1zM26,30h1v1h-1zM27,30h1v1h-1zM28,30h1v1h-1z" fill="#111"/></svg></span>
+          <b>포스트텍스트</b><span>@posttext.seoul</span>
+        </a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>(주)하우스바이하우스 · HOUSE BY HOUSE JAPAN CO.,LTD</span>
+    <span id="updated"></span>
+  </div>
+</footer>
+
+<script>
+/* ============================================================
+   채용 공고 데이터 — 사람인 공고 관리 화면 순서 그대로입니다.
+   공고 추가·수정은 이 배열만 바꾸면 됩니다.
+   마감일(end)이 지나면 자동으로 '마감'으로 바뀌고 목록 아래로 내려갑니다.
+   ============================================================ */
+const UPDATED = "2026.11.28";
+const MAIL = "recruit@milloarchive.com";
+const SARAMIN = id => `https://www.saramin.co.kr/zf_user/jobs/view?rec_idx=${id}`;
+const JOBKOREA = id => `https://www.jobkorea.co.kr/Recruit/GI_Read/${id}`;
+
+const PROBATION = [
+  "근무 형태는 정규직이나 채용 후 최초 수습 기간은 <span class='hl'>3개월 계약직</span>으로 운영합니다.",
+  "수습 기간 중 급여는 100% 지급됩니다.",
+  "정규직 전환 시 수습 기간은 재직 기간에 포함됩니다.",
+  "3개월간의 업무 경험 후, 심층 인터뷰를 통해 정규직 전환 또는 계약 종료 여부가 결정됩니다."
+];
+const STORE_BENEFITS = [
+  "성과급(상여금) 제도 운영(스토어 매출 발생 기준)", "스토어 별도 간식 제공", "자유로운 연차/반차 사용 제도",
+  "개인 IRP 퇴직연금 가입 지원", "스토어 유니폼 구매비 별도 지원(SS/FW 시즌 구분)", "경조사 비용 지원 및 명절 선물 제공",
+  "임직원 전용 의류 할인 및 지인 대상 할인 혜택 제공", "직무 관련 도서 구매 및 별도 학업 진행 시 일부 비용 지원", "당사 운영 카페 이용 시 임직원 및 지인 할인 혜택"
+];
+const STORE_DOCS = [
+  "이력서 및 개인 포트폴리오(PPT/PDF/사이트 등, 형식 무관) 제출 필수",
+  "- 포트폴리오가 제출되지 않을 경우, 다음 면접 전형으로의 진행이 어렵습니다.",
+  "- 패션 브랜드 또는 뷰티 브랜드 스토어 재직 경험이 있으신 경우, 해당 내용을 반드시 기재해 주세요.",
+  "본인의 인스타그램 계정 및 서칭 풀(예: 핀터레스트 등) 제출 필수",
+  "- 인스타그램 개인 계정은 필수로 첨부를 요청드립니다.",
+  "- 피팅 모델 또는 샵 스태프 활동 경험이 있으신 경우, 해당 내용을 상세히 기재해 주세요."
+];
+const STORE_NOTE = "오프라인 세일즈 파트의 경우 스토어 매니저/오프라인 헤드 매니저와 함께 면접을 진행합니다.";
+
+const JOBS = [
+  {
+    id: 55649985, jk: 50419270, dept: "스토어",
+    title: "[밀로 아카이브/밀로 우먼] 성수 플래그십 스토어 신규 채용",
+    start: "2026-11-23", end: "2026-12-23",
+    core: { "경력": "경력무관(신입 포함)", "학력": "학력무관", "근무형태": "정규직(수습 3개월)", "급여": "면접 후 결정", "직급/직책": "사원 / 매니저, 팀원", "근무시간": "10:30~21:00 (스케줄 근무)", "근무지역": "서울 성동구" },
+    positions: [{ name: "밀로 아카이브/밀로 우먼 성수 플래그십 스토어", detail: "부매니저(1명), 스태프(1명)" }],
+    tasks: [
+      "밀로 아카이브/밀로 우먼 성수 플래그십 스토어 운영 관리 지원", "판매 세일즈 및 스토어 기본 업무 관리 지원", "전반적인 스토어 세일즈 서비스 업무 책임",
+      "시즌 품평 참여 및 리뷰", "스토어 전용 인스타그램 콘텐츠 기획 및 제작 진행", "샵스텝 콘텐츠 기획 진행 및 콘텐츠 제작 실행",
+      "주도적인 세일즈 프로모션 제안 및 기획 참여", "신규 오픈 스토어 업무 부분 지원 및 거점 팝업 진행 서포트", "오프라인 스토어 전용 GWP(Gift With Products) 기획 제안"
+    ],
+    career: "도메스틱 브랜드 스토어 매니저/부매니저/스탭 경력이 있으신 분",
+    reqs: [
+      "긍정적인 마인드를 가지신 분", "외향적인 성격으로 소통이 원활하신 분", "도메스틱 브랜드 흐름에 대해 이해도가 있으신 분",
+      "당사 밀로 아카이브/밀로 우먼 브랜드에 관심과 애정이 있으신 분", "당사 밀로 아카이브/밀로 우먼 의류를 경험해 보신 분",
+      "장기근속하여 점진적으로 오프라인 VMD 및 판매 세일즈를 함께 이끌어 가실 분", "이지어드민, 이지체인 사용 경험이 있으신 분",
+      "점간 이동(RT), 시즌 반납 재고 운용의 관리 경험이 있으신 분", "매장 스토어 스태프 또는 의류 브랜드 관련 모델 경험이 있으신 분"
+    ],
+    work: ["근무 요일: 월~일(주 5일, 스케줄 근무)", "근무 시간: 오픈/미들/마감 파트 스케줄에 맞춰 진행", "근무 장소: 서울특별시 성동구 연무장11길 15, 1층", "급여 형태: 심층 인터뷰 협의 후 결정"],
+    benefits: STORE_BENEFITS, docs: STORE_DOCS, form: "자유 양식", processNote: STORE_NOTE
+  },
+  {
+    id: 55650226, jk: 50419466, dept: "마케팅",
+    title: "[하우스바이하우스] 브랜드 '에토아' 마케터(마케팅 책임자) 채용",
+    start: "2026-11-23", end: "2026-12-23",
+    core: { "경력": "경력 2~8년", "학력": "학력무관", "근무형태": "정규직(수습 3개월)", "급여": "면접 후 결정", "직급/직책": "대리, 주임, 사원", "근무시간": "월~금 10:00~19:00", "근무지역": "서울 성동구" },
+    positions: [{ name: "브랜드 에토아 마케팅 책임 담당자(마케터)", detail: "" }],
+    tasks: [
+      "브랜드 톤앤매너를 유지하며 확장하는 감각적인 콘텐츠 집행", "브랜드 시즌별 마케팅 전략 기획 및 실행", "연간 온·오프라인 마케팅 예산 수립 및 집행",
+      "브랜드 SNS 콘텐츠 기획 및 카피라이팅 작성", "브랜드 결에 맞는 인플루언서 뮤즈 관리 및 커뮤니케이션", "인플루언서 및 셀럽과의 시즌 콘텐츠 제작 및 집행",
+      "디지털(매거진, 기사 등) 온미디어 및 오프라인 채널 운영 및 관리", "메타 및 DIY 광고 채널 계정 관리 및 광고 세팅 집행", "우먼웨어 시장 트렌드 조사 및 제안",
+      "브랜드 GWP 기획 등 협업 제안 및 실행", "세일즈 운영 관련 라이브 방송 기획 및 실행"
+    ],
+    career: "최소 2년 이상 도메스틱 페미닌 브랜드 또는 뷰티 브랜드 등에서 마케터로서 업무를 수행해 보신 분",
+    reqs: [
+      "패션 브랜드 또는 뷰티 관련 브랜드에서 마케터 업무를 수행해 보신 분", "재직하셨던 브랜드에서 마케터로서 한 단계 성장을 함께 경험해 보신 분",
+      "패션 마케팅 전공자 및 유관 업무 경험자", "패션을 진심으로 사랑하며, 긍정적인 에너지를 지닌 분",
+      "그래픽 툴(포토샵/일러스트레이터)을 기본적으로 사용하실 수 있는 분", "상품 피팅이 가능하며, 마케터 스스로 브랜드 아이덴티티를 반영한 콘텐츠를 제작할 수 있는 분",
+      "본인의 SNS 계정을 운영하며 브랜드 톤앤매너를 잘 이해하시는 분", "주도적으로 의견을 제안하고 실행에 옮길 수 있는 분"
+    ],
+    work: ["근무 요일: 월~금(주 5일 근무)", "근무 시간: 10:00~19:00", "근무 장소: 서울특별시 성동구 동호로 88, 1~2층", "급여 형태: 심층 인터뷰 협의 후 결정"],
+    benefits: [
+      "주 40시간 기본 근무", "성과급(상여금) 제도 운영", "별도의 휴게 공간 제공", "자유로운 연차/반차 사용 제도", "개인 IRP 퇴직연금 가입 지원",
+      "회사 창립기념일 휴무", "3년 이상 근속자 해외 출장 기회 제공", "경조사 비용 지원 및 명절 선물 제공", "본사 오피스 탕비실 내 스낵바·음료 무제한 제공",
+      "임직원 전용 의류 할인 및 지인 대상 할인 혜택 제공", "직무 관련 도서 구매 및 별도 학업 진행 시 일부 비용 지원"
+    ],
+    docs: [
+      "이력서 및 개인 포트폴리오(PPT/PDF/사이트 등, 형식 무관) 제출 필수",
+      "- 지원자 본인의 포트폴리오가 제출되지 않을 경우, 다음 면접 전형으로 진행이 불가합니다.",
+      "본인의 인스타그램 계정 또는 서칭 풀(예: 핀터레스트 등) 제출 필수",
+      "- 인스타그램 계정은 아이디(@) 또는 전체 링크로 공유해 주세요. 개인 계정을 사용하지 않으시는 경우, 디깅 전용 계정 제출을 요청드립니다.",
+      "- 인스타그램 또는 서칭 풀이 제출되지 않을 경우, 다음 면접 전형으로 진행이 불가합니다."
+    ],
+    form: "사람인 이력서 양식", processNote: "에토아 마케터 채용의 경우 헤드 디렉터와 함께 진행됩니다."
+  },
+  {
+    id: 55602769, jk: 50386380, dept: "스토어",
+    title: "[밀로 아카이브/밀로 우먼] 안국 챕터 스토어팀 채용",
+    start: "2026-11-17", end: "2026-12-17",
+    core: { "경력": "경력무관(신입 포함)", "학력": "학력무관", "근무형태": "정규직(수습 3개월)", "급여": "면접 후 결정", "직급/직책": "사원 / 매니저, 팀원", "근무시간": "10:30~20:30 (스케줄 근무)", "근무지역": "서울 종로구" },
+    positions: [{ name: "밀로 아카이브/밀로 우먼 안국 챕터 스토어(1~2층)", detail: "부매니저(1명), 정규 스태프(1명) · 여성 파트 채용은 마감되었습니다." }],
+    tasks: [
+      "밀로 아카이브/밀로 우먼 안국 챕터 스토어 운영 관리 지원", "에토아 플래그십 스토어 운영 관리 지원(같은 건물이기에 기본 업무 지원)", "판매 세일즈 및 스토어 기본 업무 관리 지원",
+      "전반적인 스토어 세일즈 서비스 업무 책임", "스토어 전용 인스타그램 콘텐츠 기획 및 제작 진행", "샵스텝 콘텐츠 기획 진행 및 콘텐츠 제작 실행",
+      "주도적인 세일즈 프로모션 제안 및 기획", "신규 오픈 스토어 업무 부분 지원 및 거점 팝업 진행 서포트", "분기별, 월별 판매 기준에 따른 세일즈 프로모션",
+      "오프라인 스토어 전용 GWP(Gift With Products) 기획", "시즌별 익스클루시브 발매 상품 제안 및 기획(SS - FW)"
+    ],
+    career: "도메스틱 브랜드 스토어 매니저/부매니저/스탭 경력이 있으신 분",
+    reqs: [
+      "긍정적인 마인드를 가지신 분", "외향적인 성격으로 소통이 원활하신 분", "도메스틱 브랜드 흐름에 대해 이해도가 있으신 분",
+      "당사 밀로 아카이브/밀로 우먼/에토아 브랜드에 관심과 애정이 있으신 분", "당사 밀로 아카이브/밀로 우먼/에토아 의류를 경험해 보신 분",
+      "장기근속하여 점진적으로 오프라인 VMD 및 판매 세일즈를 함께 이끌어 가실 분", "이지어드민, 이지체인 사용 경험이 있으신 분",
+      "점간 이동(RT), 시즌 반납 재고 운용의 관리 경험이 있으신 분", "카페 바리스타 또는 스태프 근무 경험이 있으신 분, 또는 커피에 대한 폭넓은 지식을 갖추신 분"
+    ],
+    work: ["근무 요일: 월~일(주 5일, 스케줄 근무)", "근무 시간: 오픈/미들/마감 파트 스케줄에 맞춰 진행", "근무 장소: 서울특별시 종로구 윤보선길 48, 1~4층", "급여 형태: 심층 인터뷰 협의 후 결정"],
+    benefits: STORE_BENEFITS, docs: STORE_DOCS, form: "자유 양식", processNote: STORE_NOTE
+  },
+  {
+    id: 55524262, jk: 50333454, dept: "일본 법인",
+    title: "[밀로 아카이브/밀로 우먼] 일본 사업부 운영 담당(책임자) 채용",
+    start: "2026-11-09", end: "2026-12-09",
+    core: { "경력": "경력무관(신입 제외)", "학력": "학력무관", "근무형태": "정규직(수습 3개월)", "급여": "면접 후 결정", "직급/직책": "사원, 대리, 부장", "근무시간": "월~금 10:00~19:00", "근무지역": "일본 도쿄 시부야" },
+    positions: [{ name: "밀로 아카이브/밀로 우먼 일본 법인 운영 리딩 책임자/담당자", detail: "소속: HOUSE BY HOUSE JAPAN CO.,LTD(하우스바이하우스 일본 법인)" }],
+    tasksNote: "모든 업무는 한국팀과 함께 리딩합니다.",
+    tasks: [
+      "일본 내 타깃 거래처 리스트업(편집숍, 셀렉트숍, 백화점, 쇼룸) 영업", "브랜드 소개서·라인시트·홀세일 가격표 일본어 버전 제작 및 관리", "시즌별 홀세일 오더 수주 및 납품·출고 일정 관리",
+      "일본 전시회·트레이드쇼 참가 검토 및 바이어 네트워크 확장", "쇼피파이 사이트 운영 안정화(상품 등록, 재고 연동, 결제·배송 설정 점검)", "SNS·인플루언서·광고 연계 유입 마케팅 기획",
+      "연간 팝업·행사 캘린더 수립(시즌·신상 발매 연계)", "팝업 장소 섭외 및 계약(백화점, 편집숍, 렌탈 스페이스 등)", "팝업용 재고·물량 계획 및 입·출고 관리",
+      "현장 인력 운영 및 판매 교육", "한국 본사 생산·출고 일정과 일본 판매 계획 연동", "실적 대비 목표 달성률 관리 및 계획 수정",
+      "일본 시장 반응 기반 상품 구성(MD) 제안 및 본사 소통 업무", "한국 본사 대상 주간/월간 세일즈 보고", "채널별 KPI 설정 및 성과 관리"
+    ],
+    career: "일본어 비즈니스 및 일상 소통이 자유로우신 분",
+    reqs: [
+      "일본에 거주 중이신 분", "일본 내 취업 가능한 체류 자격을 보유하신 분(장기적으로 당사에서 지원합니다.)", "도메스틱 브랜드 흐름에 대해 이해도가 있으신 분",
+      "긍정적인 마인드와 외향적인 성격으로 소통이 원활하신 분", "당사 밀로 아카이브/밀로 우먼/에토아 브랜드에 관심과 애정이 있으신 분",
+      "장기근속하여 일본 오프라인·온라인 세일즈를 함께 성장시켜 가실 분", "일본 현지 브랜드 또는 매장에서 세일즈 스태프로 근무해 보신 분",
+      "오프라인 세일즈 및 매장 운영 경험이 있으신 분", "Shopify 등 해외 온라인몰 운영 경험이 있으신 분", "팝업스토어·행사 기획 및 현장 셋팅·운영 경험이 있으신 분"
+    ],
+    probationExtra: "수습 기간 중 급여는 100% 엔화로 지급됩니다.",
+    work: ["근무 요일: 월~금(주 5일 기본 오피스 근무)", "근무 시간: 10:00~19:00", "근무 장소: 東京都渋谷区神南1-12-14 渋谷宮田ビル 6F~8F (Shibuya, Tokyo 150-0041)", "급여 형태: 심층 인터뷰 협의 후 결정"],
+    benefits: [
+      "사회보험 완비(건강보험·후생연금·고용보험·산재보험)", "통근 교통비 지원", "일본 매출 실적에 따른 성과급(상여금) 제도 운영", "자유로운 연차/반차 사용 제도", "퇴직금 제도 운영",
+      "임직원 전용 의류 구매 할인 혜택 제공", "임직원 지인 대상 의류 구매 할인 혜택 제공", "경조사 비용 지원 및 연말·명절 선물 제공",
+      "직무 관련 도서 구매 지원 및 업무에 필요한 제반 사항 적극 지원", "한국 출장 시 출장비 적극 지원"
+    ],
+    docs: [
+      "이력서 및 개인 포트폴리오(PPT/PDF/사이트 등, 형식 무관) 제출 필수",
+      "- 포트폴리오가 제출되지 않을 경우, 다음 면접 전형으로의 진행이 어렵습니다.",
+      "- 한국 도메스틱 브랜드에서 일본 관련 업무를 담당하신 경험이나, 일본에서 한국 브랜드를 리딩하신 경험이 있으신 경우 해당 내용을 반드시 기재해 주세요.",
+      "본인의 인스타그램 계정 및 서칭 풀(예: 핀터레스트 등) 제출 필수",
+      "- 인스타그램 개인 계정은 필수로 첨부를 요청드립니다.",
+      "- 한국 또는 일본에서 오프라인 매장 세일즈 매니저나 스태프로 근무하신 경우 브랜드명, 근무 기간, 담당 업무를 포함하여 상세히 기재해 주세요."
+    ],
+    form: "자유 양식", processNote: "해당 파트의 2차 면접은 대표와 1:1 면접으로 진행됩니다. 일본에 계신 경우 별도로 확인 후 조정됩니다."
+  },
+  {
+    id: 55224328, jk: 50124036, dept: "스토어",
+    title: "[밀로 아카이브/우먼, 에토아] 안국 오프라인 스토어 팀 채용",
+    start: "2026-10-07", end: "2026-12-06",
+    core: { "경력": "경력무관(신입 포함)", "학력": "학력무관", "근무형태": "정규직(수습 3개월)", "급여": "면접 후 결정", "직급/직책": "사원 / 매니저, 팀원", "근무시간": "10:30~20:30 (스케줄 근무)", "근무지역": "서울 종로구" },
+    positions: [
+      { name: "밀로 아카이브/밀로 우먼 안국 챕터 스토어(1~2층) · 에토아 안국 플래그십 스토어(3층)", detail: "매니저(1명), 부매니저(1명), 정규 스태프(2명)" },
+      { name: "카페 포스트텍스트 안국점(4층)", detail: "총괄 리딩(1명)" }
+    ],
+    positionsNote: "층별로 구성되나 팀 전체를 새롭게 채용하는 형태입니다.",
+    tasks: [
+      "밀로 아카이브/밀로 우먼 안국 챕터 스토어 운영 관리 지원", "에토아 플래그십 스토어 운영 관리 지원", "판매 세일즈 및 스토어 기본 업무 관리 지원",
+      "전반적인 스토어 세일즈 서비스 업무 책임", "스토어 전용 인스타그램 콘텐츠 기획 및 제작 진행", "샵스텝 콘텐츠 기획 진행 및 콘텐츠 제작 실행",
+      "주도적인 세일즈 프로모션 제안 및 기획", "신규 오픈 스토어 업무 부분 지원 및 거점 팝업 진행 서포트", "분기별, 월별 판매 기준에 따른 세일즈 프로모션",
+      "오프라인 스토어 전용 GWP(Gift With Products) 기획", "시즌별 익스클루시브 발매 상품 제안 및 기획(SS - FW)"
+    ],
+    career: "도메스틱 브랜드 스토어 매니저/부매니저/스탭 경력이 있으신 분",
+    reqs: [
+      "긍정적인 마인드를 가지신 분", "외향적인 성격으로 소통이 원활하신 분", "도메스틱 브랜드 흐름에 대해 이해도가 있으신 분",
+      "당사 밀로 아카이브/밀로 우먼/에토아 브랜드에 관심과 애정이 있으신 분", "당사 밀로 아카이브/밀로 우먼/에토아 의류를 경험해 보신 분",
+      "장기근속하여 점진적으로 오프라인 VMD 및 판매 세일즈를 함께 이끌어 가실 분", "이지어드민, 이지체인 사용 경험이 있으신 분",
+      "점간 이동(RT), 시즌 반납 재고 운용의 관리 경험이 있으신 분", "카페 바리스타 또는 스태프 근무 경험이 있으신 분, 또는 커피에 대한 폭넓은 지식을 갖추신 분"
+    ],
+    work: ["근무 요일: 월~일(주 5일, 스케줄 근무)", "근무 시간: 오픈/미들/마감 파트 스케줄에 맞춰 진행", "근무 장소: 서울특별시 종로구 윤보선길 48, 1~4층", "급여 형태: 심층 인터뷰 협의 후 결정"],
+    benefits: STORE_BENEFITS, docs: STORE_DOCS, form: "자유 양식", processNote: STORE_NOTE
+  }
+];
+
+/* ---------- 아래는 화면 그리기 (수정 불필요) ---------- */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const dot = s => s.replaceAll("-", ".");
+const todayKST = () => { const d = new Date(Date.now() + 9 * 3600e3); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); };
+const dday = end => Math.round((new Date(end + "T00:00:00Z") - todayKST()) / 86400e3);
+const ul = (arr, raw) => "<ul>" + arr.map(x => "<li>" + (raw ? x : esc(x)) + "</li>").join("") + "</ul>";
+const docsList = arr => "<ul>" + arr.map(x => x.startsWith("- ") ? `<li style="list-style:none;margin-left:-4px" class="small">${esc(x)}</li>` : `<li>${esc(x)}</li>`).join("") + "</ul>";
+let current = "전체";
+
+function status(j) {
+  const d = dday(j.end);
+  if (d < 0) return { cls: "closed", label: "마감", open: false };
+  if (d <= 7) return { cls: "soon", label: d === 0 ? "오늘 마감" : `D-${d}`, open: true };
+  return { cls: "", label: `D-${d}`, open: true };
+}
+
+function render() {
+  const depts = ["전체", ...new Set(JOBS.map(j => j.dept))];
+  document.getElementById("filters").innerHTML = depts.map(d =>
+    `<button type="button" class="chip" id="f-${esc(d)}" aria-pressed="${d === current}" data-d="${esc(d)}">${esc(d)}</button>`).join("");
+  const shown = JOBS.filter(j => current === "전체" || j.dept === current)
+    .map(j => ({ ...j, st: status(j) }))
+    .sort((a, b) => (!a.st.open) - (!b.st.open));
+  const openCount = shown.filter(j => j.st.open).length;
+  document.getElementById("count").textContent = `채용 중 ${openCount}건 · 전체 ${shown.length}건`;
+  document.getElementById("job-list").innerHTML = shown.map((j, i) => {
+    const probation = j.probationExtra ? [PROBATION[0], esc(j.probationExtra), ...PROBATION.slice(2)] : PROBATION;
+    return `
+    <details class="job" id="job-${j.id}" ${i === 0 ? "open" : ""}>
+      <summary>
+        <h3>${esc(j.title)}</h3>
+        <div class="badges"><span class="status ${j.st.cls}">${j.st.label}</span></div>
+        <div class="meta"><span>${esc(j.dept)}</span><span>${esc(j.core["근무지역"])}</span><span>${esc(j.core["경력"])}</span><span>${dot(j.start)} ~ ${dot(j.end)}</span></div>
+        <span class="toggle"><span class="o">상세 보기 +</span><span class="c">접기 −</span></span>
+      </summary>
+      <div class="body">
+        <div><h4>핵심 정보</h4><dl class="core">${Object.entries(j.core).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></div>
+        <div><h4>모집 분야</h4><div class="positions">${j.positions.map(p => `<div><b>${esc(p.name)}</b>${p.detail ? `<span>${esc(p.detail)}</span>` : ""}</div>`).join("")}${j.positionsNote ? `<p class="hl">${esc(j.positionsNote)}</p>` : ""}</div></div>
+        <div><h4>주요 업무</h4>${j.tasksNote ? `<p class="small" style="margin-bottom:6px">${esc(j.tasksNote)}</p>` : ""}${ul(j.tasks)}</div>
+        <div><h4>우대 조건 및 자격 요건</h4><p class="small" style="margin-bottom:6px">학력: 무관, 대학교 휴학의 경우 반드시 졸업을 하신 분(장기 휴학생 불가)</p><p class="hl" style="margin-bottom:6px">${esc(j.career)}</p>${ul(j.reqs)}</div>
+        <div><h4>근무 조건 및 채용 안내</h4>${ul(probation, true)}<div style="height:8px"></div>${ul(j.work)}<p class="hl" style="margin-top:6px">이력서에 희망 연봉을 기재해 주세요.</p></div>
+        <div><h4>복리후생</h4>${ul(j.benefits)}</div>
+        <div><h4>제출 서류 및 전형 절차</h4>${docsList(j.docs)}
+          <ol class="steps" style="margin-top:18px"><li>서류 전형</li><li>대표 면접</li><li>최종 합격</li></ol>
+          <p class="small">${esc(j.processNote)}</p></div>
+        <div class="apply-row">
+          <span class="period">접수 ${dot(j.start)} ~ ${dot(j.end)} · ${esc(j.form)}</span>
+          ${j.st.open ? `<a class="btn" href="${SARAMIN(j.id)}" target="_blank" rel="noopener">사람인에서 지원하기</a><a class="btn" href="${JOBKOREA(j.jk)}" target="_blank" rel="noopener">잡코리아에서 지원하기</a><a class="btn ghost" href="mailto:${MAIL}?subject=${encodeURIComponent("[지원] " + j.title)}">메일로 지원하기 (${MAIL})</a>` : `<span class="small">마감된 공고입니다.</span>`}
+          <span class="small">마감일은 회사 사정 또는 조기 마감 등으로 변경될 수 있습니다.</span>
+        </div>
+      </div>
+    </details>`;
+  }).join("");
+}
+document.getElementById("filters").addEventListener("click", e => {
+  const b = e.target.closest("button[data-d]");
+  if (!b) return;
+  current = b.dataset.d;
+  render();
+});
+document.getElementById("updated").textContent = "최종 업데이트 " + UPDATED;
+render();
+</script>
+</body>
+</html>
