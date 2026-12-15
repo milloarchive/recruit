@@ -144,6 +144,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 @media (max-width: 900px) { .brands, .qrs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 420px) { .brands { grid-template-columns: 1fr; } }
 </style>
+<script data-goatcounter="https://hbhrecruit.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
 
@@ -493,6 +494,20 @@ window.addEventListener("hashchange", () => {
   currentType = "파트타이머"; current = "전체"; render();
   document.getElementById("jobs").scrollIntoView();
 });
+/* 방문 통계(GoatCounter): 지원 버튼 클릭·공고 상세 열람을 이벤트로 기록 */
+const track = (path, title) => { try { if (window.goatcounter && goatcounter.count) goatcounter.count({ path, title, event: true }); } catch (_) {} };
+document.getElementById("job-list").addEventListener("click", e => {
+  const a = e.target.closest(".apply-row a");
+  if (!a) return;
+  const job = a.closest(".job"), key = job ? job.id.replace("job-", "") : "";
+  const site = a.href.startsWith("mailto:") ? "메일" : a.textContent.replace("에서 지원하기", "").trim();
+  track(`지원-${site}/${key}`, `지원 클릭 · ${site} · ${job ? job.querySelector("h3").textContent : ""}`);
+});
+document.getElementById("job-list").addEventListener("toggle", e => {
+  const d = e.target;
+  if (!d.classList || !d.classList.contains("job") || !d.open) return;
+  track(`공고열람/${d.id.replace("job-", "")}`, `공고 열람 · ${d.querySelector("h3").textContent}`);
+}, true);
 document.getElementById("updated").textContent = "최종 업데이트 " + UPDATED;
 render();
 if (location.hash === "#parttime") document.getElementById("jobs").scrollIntoView();
