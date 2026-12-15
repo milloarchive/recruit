@@ -68,10 +68,14 @@ nav.top-nav a:hover { color: var(--ink); }
 .chip { font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .count { font-size: 13px; color: var(--muted); margin: 0 0 12px; font-variant-numeric: tabular-nums; }
+.filters[hidden] { display: none; }
+.types { display: flex; gap: 28px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+.tab { font: inherit; font-size: 17px; font-weight: 700; letter-spacing: -0.02em; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 0 0 12px; color: var(--muted); cursor: pointer; }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.tab .n { font-size: 13px; font-weight: 600; margin-left: 6px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tab-note { font-size: 13px; color: var(--muted); margin: -8px 0 16px; }
+.empty { margin: 0; padding: 36px 0; border-top: 1px solid var(--ink); color: var(--muted); }
 
-.group + .group { margin-top: 40px; }
-.group-title { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; margin: 0 0 10px; }
-.group-title span { color: var(--muted); font-weight: 500; margin-left: 8px; }
 .job { border-top: 1px solid var(--ink); }
 .job:last-child { border-bottom: 1px solid var(--line); }
 .job summary { list-style: none; cursor: pointer; padding: 22px 0; display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; align-items: start; }
@@ -149,6 +153,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
     <nav class="top-nav" aria-label="바로가기">
       <a href="#brands">브랜드</a>
       <a href="#jobs">채용 중인 포지션</a>
+      <a href="#parttime">파트타이머</a>
       <a href="#apply">지원 방법</a>
       <a href="#letter">하우스바이하우스 이야기</a>
       <a href="#instagram">인스타그램</a>
@@ -177,6 +182,8 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
   <section class="section" id="jobs">
     <h2>채용 중인 포지션</h2>
     <div>
+      <div class="types" role="tablist" aria-label="고용 형태" id="types"></div>
+      <p class="tab-note" id="tab-note"></p>
       <div class="filters" role="group" aria-label="부문 필터" id="filters"></div>
       <p class="count" id="count"></p>
       <div id="job-list"></div>
@@ -399,7 +406,11 @@ const ul = (arr, raw) => "<ul>" + arr.map(x => "<li>" + (raw ? x : esc(x)) + "</
 const docsList = arr => "<ul>" + arr.map(x => x.startsWith("- ") ? `<li style="list-style:none;margin-left:-4px" class="small">${esc(x)}</li>` : `<li>${esc(x)}</li>`).join("") + "</ul>";
 const period = j => j.end ? `${dot(j.start)} ~ ${dot(j.end)}` : `${dot(j.start)} 등록 · 상시 모집`;
 const TYPES = ["정규직", "파트타이머"];
+const TYPE_NOTE = { "정규직": "사람인 · 잡코리아 또는 메일로 지원할 수 있습니다.", "파트타이머": "알바몬 또는 메일로 지원할 수 있습니다." };
+let currentType = location.hash === "#parttime" ? "파트타이머" : "정규직";
 let current = "전체";
+const applyButtons = j => j.links.map(([label, url]) => `<a class="btn" href="${url}" target="_blank" rel="noopener">${esc(label)}</a>`).join("")
+  + `<a class="btn ghost" href="mailto:${MAIL}?subject=${encodeURIComponent("[지원] " + j.title)}">메일로 지원하기 (${MAIL})</a>`;
 
 function status(j) {
   if (!j.end) return { cls: "", label: "상시 모집", open: true };
@@ -409,49 +420,59 @@ function status(j) {
   return { cls: "", label: `D-${d}`, open: true };
 }
 
-function card(j, first) {
-  const full = j.type === "정규직";
-  const metaFirst = full ? j.core["경력"] : j.core["근무요일"] + " " + j.core["근무시간"];
-  const buttons = j.links.map(([label, url]) => `<a class="btn" href="${url}" target="_blank" rel="noopener">${esc(label)}</a>`).join("")
-    + `<a class="btn ghost" href="mailto:${MAIL}?subject=${encodeURIComponent("[지원] " + j.title)}">메일로 지원하기 (${MAIL})</a>`;
-  return `
-    <details class="job" id="job-${j.key}" ${first ? "open" : ""}>
+function render() {
+  document.getElementById("types").innerHTML = TYPES.map(t => {
+    const n = JOBS.filter(j => j.type === t && status(j).open).length;
+    return `<button type="button" role="tab" class="tab" aria-selected="${t === currentType}" data-t="${t}">${t}<span class="n">${n}</span></button>`;
+  }).join("");
+  document.getElementById("tab-note").textContent = TYPE_NOTE[currentType];
+  const pool = JOBS.filter(j => j.type === currentType);
+  const depts = ["전체", ...new Set(pool.map(j => j.dept))];
+  if (!depts.includes(current)) current = "전체";
+  const filters = document.getElementById("filters");
+  filters.hidden = depts.length <= 2;
+  filters.innerHTML = depts.map(d =>
+    `<button type="button" class="chip" id="f-${esc(d)}" aria-pressed="${d === current}" data-d="${esc(d)}">${esc(d)}</button>`).join("");
+  const list = document.getElementById("job-list");
+  if (!pool.length) {
+    document.getElementById("count").textContent = "";
+    list.innerHTML = `<p class="empty">현재 진행 중인 ${currentType} 공고가 없습니다.<br>새 공고가 올라오면 이곳에 바로 안내드립니다.</p>`;
+    return;
+  }
+  const shown = pool.filter(j => current === "전체" || j.dept === current)
+    .map(j => ({ ...j, st: status(j) }))
+    .sort((a, b) => (!a.st.open) - (!b.st.open));
+  document.getElementById("count").textContent = `채용 중 ${shown.filter(j => j.st.open).length}건 · 전체 ${shown.length}건`;
+  list.innerHTML = shown.map((j, i) => {
+    const full = j.type === "정규직";
+    const metaKey = full ? j.core["경력"] : `${j.core["근무요일"]} ${j.core["근무시간"]}`;
+    const salaryNote = j.salaryNote || (full ? "이력서에 희망 연봉을 기재해 주세요." : "");
+    return `
+    <details class="job" id="job-${j.key}" ${i === 0 ? "open" : ""}>
       <summary>
         <h3>${esc(j.title)}</h3>
         <div class="badges"><span class="status ${j.st.cls}">${j.st.label}</span></div>
-        <div class="meta"><span>${esc(j.type)} · ${esc(j.dept)}</span><span>${esc(j.core["근무지역"])}</span><span>${esc(metaFirst)}</span><span>${period(j)}</span></div>
+        <div class="meta"><span>${esc(j.dept)}</span><span>${esc(j.core["근무지역"])}</span><span>${esc(metaKey)}</span><span>${period(j)}</span></div>
         <span class="toggle"><span class="o">상세 보기 +</span><span class="c">접기 −</span></span>
       </summary>
       <div class="body">
         <div><h4>핵심 정보</h4><dl class="core">${Object.entries(j.core).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></div>
         <div><h4>모집 분야</h4><div class="positions">${j.positions.map(p => `<div><b>${esc(p.name)}</b>${p.detail ? `<span>${esc(p.detail)}</span>` : ""}</div>`).join("")}</div></div>
         <div><h4>주요 업무</h4>${ul(j.tasks)}</div>
-        <div><h4>우대 조건 및 자격 요건</h4><p class="small" style="margin-bottom:6px">${esc(j.edu)}</p><p class="hl" style="margin-bottom:6px">${esc(j.career)}</p>${ul(j.reqs)}
-          ${j.prefs ? `<p class="small" style="margin:10px 0 4px">우대 사항</p>${ul(j.prefs)}` : ""}</div>
-        <div><h4>근무 조건 및 채용 안내</h4>${full ? ul(PROBATION, true) + '<div style="height:8px"></div>' : ""}${ul(j.work)}${j.salaryNote ? `<p class="hl" style="margin-top:6px">${esc(j.salaryNote)}</p>` : ""}</div>
+        <div><h4>우대 조건 및 자격 요건</h4><p class="small" style="margin-bottom:6px">${esc(j.edu)}</p><p class="hl" style="margin-bottom:6px">${esc(j.career)}</p>${ul(j.reqs)}${j.prefs ? `<p class="small" style="margin:10px 0 4px">우대 사항</p>${ul(j.prefs)}` : ""}</div>
+        <div><h4>근무 조건 및 채용 안내</h4>${full ? ul(PROBATION, true) + `<div style="height:8px"></div>` : ""}${ul(j.work)}${salaryNote ? `<p class="hl" style="margin-top:6px">${esc(salaryNote)}</p>` : ""}</div>
         <div><h4>복리후생</h4>${ul(j.benefits)}</div>
         <div><h4>제출 서류 및 전형 절차</h4>${docsList(j.docs)}
           <ol class="steps" style="margin-top:18px">${j.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>
           ${j.processNote ? `<p class="small">${esc(j.processNote)}</p>` : ""}</div>
         <div class="apply-row">
           <span class="period">접수 ${period(j)} · ${esc(j.form)}</span>
-          ${j.st.open ? buttons : `<span class="small">마감된 공고입니다.</span>`}
+          ${j.st.open ? applyButtons(j) : `<span class="small">마감된 공고입니다.</span>`}
           <span class="small">마감일은 회사 사정 또는 조기 마감 등으로 변경될 수 있습니다.</span>
         </div>
       </div>
     </details>`;
-}
-
-function render() {
-  document.getElementById("filters").innerHTML = ["전체", ...TYPES].map(d =>
-    `<button type="button" class="chip" id="f-${esc(d)}" aria-pressed="${d === current}" data-d="${esc(d)}">${esc(d)} ${d === "전체" ? JOBS.length : JOBS.filter(j => j.type === d).length}</button>`).join("");
-  const all = JOBS.map(j => ({ ...j, st: status(j) }));
-  const groups = TYPES.filter(t => current === "전체" || current === t).map(t => [t, all.filter(j => j.type === t).sort((a, b) => (!a.st.open) - (!b.st.open))]);
-  const shown = groups.flatMap(g => g[1]);
-  document.getElementById("count").textContent = `채용 중 ${shown.filter(j => j.st.open).length}건 · 전체 ${shown.length}건`;
-  let first = true;
-  document.getElementById("job-list").innerHTML = groups.filter(g => g[1].length).map(([t, list]) =>
-    `<div class="group"><p class="group-title">${esc(t)} <span>${t === "정규직" ? "사람인 · 잡코리아 · 메일 지원" : "알바몬 · 메일 지원"}</span></p>${list.map(j => { const c = card(j, first); first = false; return c; }).join("")}</div>`).join("");
+  }).join("");
 }
 document.getElementById("filters").addEventListener("click", e => {
   const b = e.target.closest("button[data-d]");
@@ -459,8 +480,22 @@ document.getElementById("filters").addEventListener("click", e => {
   current = b.dataset.d;
   render();
 });
+document.getElementById("types").addEventListener("click", e => {
+  const b = e.target.closest("button[data-t]");
+  if (!b) return;
+  currentType = b.dataset.t;
+  current = "전체";
+  try { history.replaceState(null, "", currentType === "파트타이머" ? "#parttime" : "#jobs"); } catch (_) {}
+  render();
+});
+window.addEventListener("hashchange", () => {
+  if (location.hash !== "#parttime") return;
+  currentType = "파트타이머"; current = "전체"; render();
+  document.getElementById("jobs").scrollIntoView();
+});
 document.getElementById("updated").textContent = "최종 업데이트 " + UPDATED;
 render();
+if (location.hash === "#parttime") document.getElementById("jobs").scrollIntoView();
 </script>
 </body>
 </html>
