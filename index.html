@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>HOUSE BY HOUSE 채용</title>
 <style>
 @font-face {
@@ -13,24 +14,15 @@
 }
 /* 레이아웃: 좌측 섹션 라벨 + 우측 본문의 2단 그리드. 공고는 사람인 공고 관리 순서 그대로, 상세는 사람인 상세 순서(핵심 정보 → 상세요강 → 복리후생 → 접수 방법) */
 :root {
-  --paper: #f4f4f2;
+  /* 밝은 배경 고정 (대표님 요청 2026-12-16: 다른 채용 사이트처럼 흰 바탕, 키컬러 유지) */
+  --paper: #ffffff;
   --ink: #161616;
-  --muted: #6b6b68;
-  --line: #d6d6d2;
+  --muted: #5f5f5c;
+  --line: #e2e2de;
   --accent: #2f4a6b;
-  --card: #ffffff;
+  --card: #f7f7f5;
   --font: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --paper: #121314; --ink: #ececea; --muted: #9a9a96; --line: #2c2d2f; --accent: #8fb0d6; --card: #1a1b1d;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --paper: #121314; --ink: #ececea; --muted: #9a9a96; --line: #2c2d2f; --accent: #8fb0d6; --card: #1a1b1d;
-  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
